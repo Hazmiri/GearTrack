@@ -69,24 +69,51 @@ async function renderEquipmentList() {
  */
 async function renderActiveLoans() {
   const container = document.getElementById("active-loans-list");
+
   const loans = await dataService.getLoans();
   const equipment = await dataService.getEquipment();
 
-  if (loans.length === 0) {
-    container.innerHTML = "<p>No active loans.</p>";
+  const activeLoans = loans.filter((loan) => loan.status === "active");
+
+  container.replaceChildren();
+
+  if (activeLoans.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No active loans.";
+    container.append(message);
     return;
   }
 
-  container.innerHTML = loans
-    .map((loan) => {
-      const item = equipment.find((e) => e.id === loan.equipmentId);
-      return `
-    <div class="loan-card" data-loan-id="${loan.id}">
-        <h4>${item ? item.name : "Unknown Equipment"}</h4>
-        <p><strong>Borrower:</strong> ${loan.borrowerName} (${loan.borrowerEmail})</p>
-        <p><strong>Due Date:</strong> ${loan.dueDate}</p>
-    </div>
-    `;
-    })
-    .join("");
+  activeLoans.forEach((loan) => {
+    const item = equipment.find(
+      (equipmentItem) => equipmentItem.id === loan.equipmentId,
+    );
+
+    const card = document.createElement("div");
+    card.className = "loan-card";
+    card.dataset.loanId = loan.id;
+
+    const heading = document.createElement("h4");
+    heading.textContent = item ? item.name : "Unknown Equipment";
+
+    const borrower = document.createElement("p");
+
+    const borrowerLabel = document.createElement("strong");
+    borrowerLabel.textContent = "Borrower: ";
+
+    borrower.append(
+      borrowerLabel,
+      `${loan.borrowerName} (${loan.borrowerEmail})`,
+    );
+
+    const dueDate = document.createElement("p");
+
+    const dueDateLabel = document.createElement("strong");
+    dueDateLabel.textContent = "Due Date: ";
+
+    dueDate.append(dueDateLabel, loan.dueDate);
+
+    card.append(heading, borrower, dueDate);
+    container.append(card);
+  });
 }
