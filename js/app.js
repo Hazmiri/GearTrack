@@ -113,7 +113,68 @@ async function renderActiveLoans() {
 
     dueDate.append(dueDateLabel, loan.dueDate);
 
-    card.append(heading, borrower, dueDate);
+    const returnButton = document.createElement("button");
+    returnButton.type = "button";
+    returnButton.textContent = "Mark Returned";
+    returnButton.setAttribute(
+      "aria-label",
+      `Mark Returned: ${heading.textContent}`,
+    );
+
+    const returnError = document.createElement("p");
+    returnError.setAttribute("role", "alert");
+    returnError.hidden = true;
+
+    returnButton.addEventListener("click", async () => {
+      const feedback = document.getElementById("loan-feedback");
+
+      returnButton.disabled = true;
+      returnButton.textContent = "Returning…";
+      returnError.hidden = true;
+      feedback.textContent = "";
+
+      try {
+        await dataService.returnLoan(loan.id);
+      } catch (error) {
+        console.error("Could not return loan:", error);
+
+        returnError.textContent =
+          "The return could not be saved. Please try again.";
+        returnError.hidden = false;
+
+        returnButton.disabled = false;
+        returnButton.textContent = "Mark Returned";
+        return;
+      }
+
+      returnButton.textContent = "Returned";
+
+      try {
+        await renderEquipmentList();
+        await renderActiveLoans();
+      } catch (error) {
+        console.error("Could not refresh loan display:", error);
+
+        feedback.textContent =
+          "The return was saved, but the display could not " +
+          "be updated. Please refresh the page.";
+        return;
+      }
+
+      try {
+        const loansHeading = document.getElementById("active-loans-heading");
+
+        if (!loansHeading) {
+          throw new Error("Active loans heading was not found.");
+        }
+
+        loansHeading.focus();
+      } catch (error) {
+        console.error("Could not focus active loans heading:", error);
+      }
+    });
+
+    card.append(heading, borrower, dueDate, returnButton, returnError);
     container.append(card);
   });
 }
