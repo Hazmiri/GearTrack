@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>GearTrack · Loan return check · v2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172f36;background:#f3f6f5;font:16px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:28px 24px 52px}
+header,.actions,.result{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #cbd9d7}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;letter-spacing:-.02em;font-size:19px}
+svg{height:32px;width:32px}small{font-size:13px;font-weight:600;color:#496168}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.2;letter-spacing:-.035em;margin:30px 0 10px}
+h2{font-size:20px;margin:0}p{margin:0 0 14px;color:#405961;max-width:78ch}
+button{font:inherit;font-weight:650;padding:10px 18px;background:#03665b;color:white;border:0;border-radius:7px;cursor:pointer}
+button:hover{background:#034c45}button:focus-visible,summary:focus-visible{outline:3px solid #c16715;outline-offset:4px}
+#switch{background:transparent;color:#086058;border:1px solid #a2beba;padding:5px 13px}
+.actions{justify-content:start;background:white;border:1px solid #cbd9d7;border-radius:12px;padding:20px;margin:22px 0 24px}
+#fileInfo{font-size:14px;color:#435b60;overflow-wrap:anywhere}
+#summary{font-size:15px;font-weight:650;margin:0;color:#284851}
+code{font: .94em ui-monospace,Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+.rows{margin:12px 0 18px;border-radius:12px;background:white;border:1px solid #cbd9d7;overflow:hidden}
+.row{display:grid;grid-template-columns:1.55fr 1fr 1fr 90px;align-items:center;gap:14px;padding:15px 18px}
+.row+.row{border-top:1px solid #dde5e4}.row:first-child{background:#e5efec;color:#35554f;padding-block:10px;font-size:14px;font-weight:650}
+.row b{font-size:15px}.row span{font-size:14px;display:block}.row code{font-size:14px;overflow-wrap:anywhere}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;justify-self:start;border-radius:20px;background:#edf2f2;color:#42575e}
+.pass{background:#d9f2e8;color:#04513e}.fail{background:#ffe6d9;color:#96320f}
+.note{padding:16px 18px;border-inline-start:4px solid #087565;background:#e6f3ef;border-radius:4px;color:#15493f}
+.note.problem{background:#fff0e7;color:#773016;border-color:#bd5328}
+details{margin-top:18px}summary{cursor:pointer;font-weight:650;color:#075e55}details p{margin-top:10px}
+[dir=rtl] h1{letter-spacing:0}[dir=rtl] .brand{direction:ltr}
+.mobile{display:none}
+@media(max-width:680px){main{padding:16px 14px}.row:first-child{display:none}.row{grid-template-columns:1fr auto;gap:6px 10px;padding:14px}.badge{grid-row:1;grid-column:2;justify-self:end}.row b{grid-column:1}.row>div{grid-column:1/-1}.mobile{display:inline;font-size:14px;color:#52676b}.actions{padding:15px}.result{gap:4px}}
+
+#report {background:#fff;color:#075e55;border:1px solid #86aea7;margin-inline-start:auto}
+button:disabled{opacity:.6;cursor:wait}
+#report[hidden]{display:none}
+#diagnostic{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;padding:1rem;background:#fff;border:1px solid #ccd9d6;border-radius:8px}
+#fileInfo{flex:1 1 160px}
+#fileInfo.ready{color:#056154;font-weight:650}
+#testdate{font-size:14px;margin:0 0 10px}
+@media(max-width:680px){#report{margin:0}.row b{align-self:center}}
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#056459"/><path d="M11 8 6 13l5 5M7 13h12a6 6 0 0 1 0 12h-5" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg> GearTrack <small> / GT-104 · v2</small></div><button id="switch" lang="ar">العربية</button></header>
+<h1 id="title"></h1>
+<p id="intro"></p>
+<div class="actions">
+<button id="choose" dir="ltr">Choose dataService.js</button><input id="file" hidden type="file" accept=".js">
+<span id="fileInfo" role="status">Starting the checker…</span>
+<button id="report" hidden>Save results</button>
+</div>
+<div class="result"><h2 id="checks"></h2><p role="status" id="summary"></p></div>
+<div class="rows" id="rows"></div>
+<p id="testdate" hidden></p>
+<p id="note" class="note"></p>
+<pre id="diagnostic" dir="ltr" hidden></pre>
+<details><summary id="more"></summary><p id="explain"></p></details>
+</main>
+<script>
+'use strict';
+// Each run gets its own isolated frame and temporary data. No project records are read.
+function makeTestStore() {
+    const records = new Map();
+    let counter = 0, blocked = false, failAt = 0;
+    const store = {
+        getItem(key) { return records.get(key) ?? null; },
+        setItem(key, value) {
+            if (++counter === failAt) {
+                blocked = true;
+                throw new DOMException('Simulated storage failure', 'QuotaExceededError');
+            }
+            records.set(key, String(value));
+        },
+        removeItem(key) { records.delete(key); },
+        clear() { records.clear(); }
+    };
+    function reset() {
+        records.clear();
+        failAt = 0;
+        store.setItem('geartrack_loans', JSON.stringify([
+            {id:'LN-501',equipmentId:'EQ-102',borrowerName:'Test User',borrowerEmail:'test@example.org',dueDate:'2026-08-15',status:'active'},
+            {id:'LN-502',equipmentId:'EQ-101',borrowerName:'Example User',borrowerEmail:'other@example.org',dueDate:'2026-12-20',status:'active'}
+        ]));
+        store.setItem('geartrack_equipment', JSON.stringify([
+            {id:'EQ-102',name:'Sony FX3',category:'Cameras',status:'loaned'},
+            {id:'EQ-101',name:'Canon EOS R6',category:'Cameras',status:'loaned'}
+        ]));
+        counter = 0;
+        blocked = false;
+    }
+    reset();
+    return {
+        store, reset,
+        blockSecond(){ counter = 0; failAt = 2; },
+        resume(){ failAt = 0; },
+        blocked(){ return blocked; }
+    };
+}
+async function runChecks(service, fixture) {
+    if (!service) throw Error('Expected a dataService object in the selected module.');
+    for (const method of ['getLoans', 'getEquipment', 'returnLoan']) {
+        if (typeof service[method] !== 'function') throw Error('Missing dataService.' + method + '()');
+    }
+    async function read(){
+        const loans = await service.getLoans();
+        const items = await service.getEquipment();
+        const loan = loans.find(x=>x.id==='LN-501');
+        const item = items.find(x=>x.id==='EQ-102');
+        const pair = (loan?.status ?? '?') + ' / ' + (item?.status ?? '?');
+        const other = loans.find(x=>x.id==='LN-502')?.status==='active' &&
+                      items.find(x=>x.id==='EQ-101')?.status==='loaned';
+        return {pair,other, snapshot:JSON.stringify([loans,items])};
+    }
+    async function attempt(id) {
+        try { await service.returnLoan(id); return 'ok'; }
+        catch { return 'rejected'; }
+    }
+    const returned = 'returned / available';
+    const results = [];
+    function add(actual, outcome, passed) {
+        results.push({pair:actual.pair,outcome,passed:passed && actual.other,other:actual.other});
+    }
+    fixture.reset();
+    const original = await read();
+    if (original.pair!=='active / loaned' || !original.other) throw Error('Unexpected starting records');
+    let status = await attempt('LN-501');
+    const normal = await read();
+    add(normal,status,status==='ok' && normal.pair===returned);
+    status = await attempt('LN-501');
+    const repeat = await read();
+    add(repeat,status,status==='ok' && repeat.pair===returned && repeat.snapshot===normal.snapshot);
+    fixture.reset();
+    status = await attempt('LN-UNKNOWN');
+    const missing = await read();
+    add(missing,status,status==='rejected' && missing.snapshot===original.snapshot);
+    fixture.reset();
+    fixture.blockSecond();
+    status = await attempt('LN-501');
+    fixture.resume();
+    const failed = await read();
+    const fired = fixture.blocked();
+    add(failed,fired ? status : 'skipped',fired && status==='rejected' && failed.snapshot===original.snapshot);
+    status = await attempt('LN-501');
+    const retry = await read();
+    add(retry,fired ? status : 'skipped',fired && status==='ok' && retry.pair===returned);
+    return results;
+}
+const el = id => document.getElementById(id);
+let ar = false, results = null, state = 'starting', fileName = '', reason = '';
+let finishedAt = '', fingerprint = '';
+const cases = [
+    ['Return the Sony camera','إرجاع كاميرا سوني','returned / available'],
+    ['Repeat the same return','تكرار الإرجاع نفسه','returned / available'],
+    ['Reject an unknown loan ID','رفض معرّف إعارة غير موجود','active / loaned'],
+    ['Block the second save','منع عملية الحفظ الثانية','active / loaned'],
+    ['Retry after the failure','إعادة المحاولة بعد الفشل','returned / available']
+];
+const t = (en,arabic) => ar ? arabic : en;
+function cell(parent,tag,content,style='') {
+    const node = document.createElement(tag);
+    node.textContent = content;
+    node.className = style;
+    parent.append(node);
+    return node;
+}
+function draw() {
+    document.documentElement.lang = ar?'ar':'en-GB';
+    document.documentElement.dir = ar?'rtl':'ltr';
+    el('switch').textContent=t('العربية','English');
+    el('switch').lang=ar?'en':'ar';
+    el('title').textContent=t('Does the return save correctly?','هل حُفظ الإرجاع بشكل صحيح؟');
+    el('intro').textContent=t('Choose your GearTrack dataService.js file from the js folder. The check runs locally on temporary records. It does not edit the file or use your saved loans.','اختر ملف مشروع GearTrack من مجلّد js. يجري الفحص على جهازك باستخدام سجلات مؤقّتة، دون تعديل الملف أو استخدام بيانات الإعارات المحفوظة.');
+    el('choose').textContent=t('Choose dataService.js','اختر ملف dataService.js');
+    el('choose').dir=ar?'rtl':'ltr';
+    const starting = state === 'starting';
+    const unavailable = state === 'unavailable';
+    const fileError = state === 'error';
+    el('choose').disabled = starting || unavailable || state === 'running';
+    el('fileInfo').className = state === 'ready' ? 'ready' : '';
+    el('fileInfo').textContent = fileName || (starting ? t('Starting…','جارٍ التشغيل…') :
+        unavailable ? t('Start-up check failed','فشل فحص بدء التشغيل') :
+        t('Checker ready','الأداة جاهزة'));
+    el('report').hidden = !results;
+    el('report').textContent = t('Save results','حفظ النتائج');
+    el('testdate').hidden = !results;
+    el('testdate').textContent = finishedAt ? t('Completed: ','اكتمل الفحص: ') +
+        new Date(finishedAt).toLocaleString(ar?'ar':'en-GB') : '';
+    el('checks').textContent = t('Loan status / equipment status','حالة الإعارة / حالة المعدّة');
+    const n = results?.filter(r=>r.passed).length ?? 0;
+    const skippedCount = results?.filter(r=>r.outcome==='skipped').length ?? 0;
+    el('summary').textContent = results ?
+        t(n+' of 5 passed','نجح '+n+' من 5') +
+            (skippedCount ? t(' · '+skippedCount+' untested',' · لم يُختبر '+skippedCount) : '') :
+        state === 'running' ? t('Checking…','جارٍ الفحص…') :
+        state === 'ready' ? t('Select your file','اختر الملف') :
+        starting ? t('Starting…','جارٍ التشغيل…') : t('No results','لا توجد نتائج');
+    const rows = el('rows');
+    rows.textContent = '';
+    const header = cell(rows,'div','','row');
+    [t('Check','الفحص'),t('Expected','المتوقّع'),t('Observed','النتيجة الفعلية'),t('Result','الحكم')].forEach(s=>cell(header,'span',s));
+    cases.forEach(([en, arabic, expect],i)=>{
+        const label = t(en,arabic);
+        const r = results?.[i];
+        const row=cell(rows,'div','','row');
+        cell(row,'b',(i+1)+'. '+label);
+        const col=cell(row,'div','');
+        cell(col,'strong',t('Expected: ','المتوقّع: '),'mobile');
+        cell(col,'code',expect);
+        const actual=cell(row,'div','');
+        cell(actual,'strong',t('Observed: ','النتيجة الفعلية: '),'mobile');
+        cell(actual,'code',r?.pair ?? '—');
+        if(r && !r.other) cell(actual,'span',t('Canon record changed','تغيّر سجلّ كانون'));
+        if(r && r.outcome==='rejected') cell(actual,'span',t('Request rejected','رُفض الطلب'));
+        if(r && r.outcome==='ok' && [2,3].includes(i)) cell(actual,'span',t('No error reported','لم تُبلّغ الدالة عن خطأ'));
+        const skipped=r?.outcome==='skipped';
+        cell(row,'strong',!r?t('Not run','لم يُنفّذ'):skipped?t('Untested','لم يُختبر'):r.passed?t('Pass','نجح'):t('Fail','فشل'),
+            'badge '+(!r||skipped?'':r.passed?'pass':'fail'));
+    });
+    el('note').className='note'+(fileError||unavailable||(results&&n<5)?' problem':'');
+    let note = t('The key check is row 4. If the second save fails, the first change should be undone. Row 5 then tries the same return again.','ركّز على الصف الرابع. إذا فشل الحفظ الثاني، ينبغي التراجع عن التغيير الأول. يختبر الصف الخامس إعادة الإرجاع بعد زوال العطل.');
+    el('diagnostic').hidden = !(fileError || unavailable);
+    el('diagnostic').textContent = reason;
+    if (unavailable) note = t(
+        'The checker could not start. No project file was tested. Try opening this page through Live Server and check the message below.',
+        'تعذّر تشغيل الأداة. لم يُختبر أي ملف من المشروع. افتح الصفحة عبر Live Server وراجع الرسالة أدناه.');
+    if (fileError) note = t(
+        'No results were produced. Check the details below. Select the standalone js/dataService.js file again after any changes.',
+        'لم يكتمل الفحص. راجع التفاصيل أدناه وأعد اختيار ملف js/dataService.js المستقل بعد أي تعديل.');
+    if (results) {
+        if(results[3].outcome==='skipped') note=t('No second write occurred. This particular failure could not be tested.','لم تحدث عملية كتابة ثانية، لذلك لم نتمكّن من محاكاة هذا العطل.');
+        else if(results[3].pair==='returned / loaned') note=t('Partial save: the loan is closed, but the camera is still on loan. '+(results[4].pair==='returned / loaned'?'Retrying did not repair it.':'See the retry in row 5.'),'حفظ جزئي: أُغلقت الإعارة لكن الكاميرا ما زالت مُعارة. '+(results[4].pair==='returned / loaned'?'لم تُصلح إعادة المحاولة هذا التعارض.':'راجع نتيجة إعادة المحاولة في الصف الخامس.'));
+        else if(n===5) note=t('All five checks passed. Next, test Mark Returned on the GearTrack page with the keyboard.','نجحت الفحوص الخمسة. اختبر الآن زر Mark Returned بلوحة المفاتيح في صفحة GearTrack.');
+        else note=t('Compare the expected and observed records in each failed row. The other camera should stay on loan throughout.','قارن القيم المتوقّعة والفعلية في كل صف فشل فيه الفحص. ينبغي أن تظلّ الكاميرا الأخرى مُعارة طوال الوقت.');
+    }
+    el('note').textContent=note;
+    el('more').textContent=t('How the test works','كيف يجري الفحص؟');
+    el('explain').textContent=t('The test runs the selected JavaScript in an isolated frame with temporary storage. The start-up check tests only the checker. It starts with two active loans. It returns the Sony (LN-501), checks the Canon stays on loan, and resets the sample records between independent checks. Row 4 rejects the second write once, then checks that both original lists remain intact. Row 5 retries without the simulated fault. This checks the service only, not the buttons or page layout.','يعمل الملف المختار في بيئة منفصلة بتخزين مؤقّت. فحص بدء التشغيل يخصّ الأداة وحدها. نبدأ بإعارتين نشطتين ونُرجع كاميرا سوني (LN-501) ونتحقّق من بقاء كاميرا كانون مُعارة. نعيد السجلات التجريبية إلى حالتها الأولى بين الفحوص المستقلة. في الصف الرابع نمنع عملية الكتابة الثانية مرة واحدة ونتحقّق من بقاء القائمتين كما كانتا. في الصف الخامس نعيد المحاولة بعد زوال العطل. يفحص هذا الاختبار خدمة البيانات فقط، ولا يفحص الأزرار أو تصميم الصفحة.');
+}
+// Run inside a new sandbox without same-origin access. A real module keeps
+// "export const dataService" intact. Its localStorage binding is a test double.
+function startFrame() {
+    const send = payload => parent.postMessage(payload, '*');
+    function problem(error) {
+        send({kind:'error', message:String(error?.message || error || 'No details supplied.')});
+    }
+    window.addEventListener('error', event => {
+        const line = event.lineno > 1 ? ' (module line ' + (event.lineno-1) + ')' : '';
+        problem((event.message || 'The browser stopped the test module.') + line);
+    });
+    window.addEventListener('unhandledrejection', event => problem(event.reason));
+    window.addEventListener('message', event => {
+        if (event.source !== parent || event.data?.kind !== 'start') return;
+        const startup = event.data.source === null;
+        const fixture = makeTestStore();
+        window.__gtStorage = fixture.store;
+        window.__gtRun = async service => {
+            try {
+                if (startup) {
+                    if (!service?.ready) throw Error('Could not load the sample loan.');
+                    send({kind:'ready'});
+                } else {
+                    const rows = await runChecks(service, fixture);
+                    send({kind:'results', rows});
+                }
+            } catch (error) { problem(error); }
+        };
+        const sample = "export const dataService = {ready: JSON.parse(localStorage.getItem('geartrack_loans'))[0].id === 'LN-501'};";
+        const module = document.createElement('script');
+        module.type = 'module';
+        module.onerror = () => problem('The browser could not load the module. Check Console for details.');
+        module.textContent = [
+            'const localStorage = window.__gtStorage;',
+            startup ? sample : event.data.source,
+            ';window.__gtRun(typeof dataService === "undefined" ? null : dataService);'
+        ].join('\n');
+        document.head.append(module);
+    });
+    send({kind:'listening'});
+}
+function check(source) {
+    return new Promise((resolve, reject) => {
+        const frame = document.createElement('iframe');
+        frame.hidden = true;
+        frame.setAttribute('sandbox','allow-scripts');
+        const timer = setTimeout(() => finish(null,'Timed out. Check the browser Console for details.'), 10000);
+        function finish(value, message) {
+            clearTimeout(timer);
+            window.removeEventListener('message', receive);
+            frame.remove();
+            if (message) reject(new Error(message));
+            else resolve(value);
+        }
+        function receive(event) {
+            if (event.source !== frame.contentWindow) return;
+            const response = event.data;
+            if (response?.kind === 'listening') {
+                frame.contentWindow.postMessage({kind:'start', source}, '*');
+            } else if (response?.kind === 'error') {
+                finish(null, response.message);
+            } else if (response?.kind === 'ready' && source === null) {
+                finish(true);
+            } else if (response?.kind === 'results' && source !== null) {
+                if (Array.isArray(response.rows) && response.rows.length === cases.length) {
+                    finish(response.rows);
+                } else {
+                    finish(null, 'Incomplete results.');
+                }
+            }
+        }
+        window.addEventListener('message',receive);
+        // Only the static harness goes into the HTML. The chosen file is passed
+        // separately as text so an HTML fragment in a JS string stays intact.
+        frame.srcdoc = '<!doctype html><meta charset="utf-8"><script>' +
+            [makeTestStore.toString(),runChecks.toString(),startFrame.toString(),'startFrame();'].join('\n') +
+            '<\/script>';
+        document.body.append(frame);
+    });
+}
+async function fileHash(bytes) {
+    try {
+        const digest = await crypto.subtle.digest('SHA-256',bytes);
+        return Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('');
+    } catch { return ''; }
+}
+function reportText() {
+    const passed = results.filter(r=>r.passed).length;
+    const skipped = results.filter(r=>r.outcome==='skipped').length;
+    const lines = [
+        '# GearTrack · GT-104 · Loan return checks', '',
+        'Completed (UTC): ' + finishedAt,
+        '', 'File: `js/dataService.js`  ',
+        'SHA-256 of selected file: ' + (fingerprint || 'unavailable') + '  ',
+        'Checker: GearTrack-Return-Check-v2.html  ',
+        'Results: '+passed+' passed, '+(cases.length-passed-skipped)+' failed, '+skipped+' untested.', '',
+        'These checks used temporary records. They did not test the page controls or real browser storage.', '',
+        '| Check | Expected loan / equipment | Observed loan / equipment | Request | Result |',
+        '| --- | --- | --- | --- | --- |'
+    ];
+    const clean = x => String(x).replace(/[|<>\r\n]/g, ' ');
+    results.forEach((r,i) => {
+        const verdict = r.outcome === 'skipped' ? 'Untested' : r.passed ? 'Pass' : 'Fail';
+        const actual = clean(r.pair) + (r.other ? '' : ' (other camera changed)');
+        lines.push('| '+(i+1)+'. '+cases[i][0]+' | '+cases[i][2]+' | '+actual+' | '+clean(r.outcome)+' | '+verdict+' |');
+    });
+    lines.push('', '## How to repeat', '',
+        'Open the checker and choose the same version of js/dataService.js. The Sony and Canon loans both start active. The Canon must remain on loan throughout.',
+        '', 'Checks 1 and 2 use the same Sony loan. Check 3 uses an unknown ID. Check 4 simulates a failure on the second storage write and expects the original records to be restored. Check 5 retries without resetting those records.',
+        '', 'A rejected request is expected in checks 3 and 4. If a second write never occurs, the fault and retry checks are marked untested.', '');
+    return lines.join('\n');
+}
+el('report').onclick = () => {
+    if (!results) return;
+    const report = new Blob([reportText()], {type:'text/markdown;charset=utf-8'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(report);
+    link.download = 'GT-104-' + finishedAt.slice(0,19).replace(/:/g,'-') + 'Z.md';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+el('choose').onclick = () => el('file').click();
+el('switch').onclick = () => { ar = !ar; draw(); };
+el('file').onchange = async event => {
+    const file = event.target.files[0];
+    if (!file || el('choose').disabled) return;
+    event.target.value = '';
+    fileName = file.name;
+    state = 'running';
+    results = null;
+    reason = finishedAt = fingerprint = '';
+    draw();
+    try {
+        if (!/^dataService\.js$/i.test(file.name)) throw Error('Expected dataService.js');
+        const bytes = await file.arrayBuffer();
+        const source = new TextDecoder().decode(bytes);
+        if (!source.trim()) throw Error('The selected file is empty.');
+        fingerprint = await fileHash(bytes);
+        results = await check(source);
+        finishedAt = new Date().toISOString();
+        state = 'done';
+    } catch (error) {
+        state = 'error';
+        reason = error.message;
+    }
+    draw();
+};
+async function initialise() {
+    draw();
+    try {
+        await check(null);
+        state = 'ready';
+    } catch (error) {
+        reason = error.message;
+        state = 'unavailable';
+    }
+    draw();
+}
+initialise();
+</script>
+</html>

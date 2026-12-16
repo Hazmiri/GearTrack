@@ -1,11 +1,11 @@
 # GearTrack · GT-104 · Loan return checks
 
-Completed (UTC): 2026-12-12T08:25:01.979Z
+Completed (UTC): 2026-12-15T20:59:21.489Z
 
 File: `js/dataService.js`  
-SHA-256 of selected file: 368780626986fff250275b1301d8852240f1fb5712192c0a32319014551276d4  
+SHA-256 of selected file: 71e1abc914acce69d2b3ffb5e1a1ae0e61fa64596d82a18d65abad1a084a0ca8  
 Checker: GearTrack-Return-Check-v2.html  
-Results: 3 passed, 2 failed, 0 untested.
+Results: 5 passed, 0 failed, 0 untested.
 
 These checks used temporary records. They did not test the page controls or real browser storage.
 
@@ -14,8 +14,8 @@ These checks used temporary records. They did not test the page controls or real
 | 1. Return the Sony camera | returned / available | returned / available | ok | Pass |
 | 2. Repeat the same return | returned / available | returned / available | ok | Pass |
 | 3. Reject an unknown loan ID | active / loaned | active / loaned | rejected | Pass |
-| 4. Block the second save | active / loaned | returned / loaned | rejected | Fail |
-| 5. Retry after the failure | returned / available | returned / loaned | ok | Fail |
+| 4. Block the second save | active / loaned | active / loaned | rejected | Pass |
+| 5. Retry after the failure | returned / available | returned / available | ok | Pass |
 
 ## How to repeat
 
