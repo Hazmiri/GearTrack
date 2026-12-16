@@ -138,12 +138,23 @@ async function renderActiveLoans() {
       } catch (error) {
         console.error("Could not return loan:", error);
 
-        returnError.textContent =
-          "The return could not be saved. Please try again.";
         returnError.hidden = false;
 
-        returnButton.disabled = false;
+        if (error.code === "RETURN_INCOMPLETE") {
+          returnError.textContent =
+            "Check both records before lending this item again. " +
+            "The loan and equipment statuses may disagree.";
+
+          returnButton.textContent = "Return incomplete";
+          returnButton.disabled = true;
+          return;
+        }
+
+        returnError.textContent =
+          "The return could not be saved. Please try again.";
+
         returnButton.textContent = "Mark Returned";
+        returnButton.disabled = false;
         return;
       }
 

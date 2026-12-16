@@ -115,7 +115,7 @@ export const dataService = {
   /**
    * Save a new loan record and update the equipment status.
    * @param {NewLoanData} loanData - Information about the new loan.
-   * @returns {Promise<Loan>} The newly created loan record.
+   * @returns {Promise<Loan>} - The newly created loan record.
    */
   async saveLoan(loanData) {
     const loans = await this.getLoans();
@@ -140,7 +140,7 @@ export const dataService = {
   /**
    * Mark a loan as returned and make its equipment available.
    * @param {string} loanId - The ID of the loan to return.
-   * @returns {Promise<Loan>} The returned loan record.
+   * @returns {Promise<Loan>} - The returned loan record.
    */
   async returnLoan(loanId) {
     if (typeof loanId !== "string" || loanId.trim() === "") {
@@ -169,12 +169,36 @@ export const dataService = {
       throw new Error("The equipment for this loan could not be found.");
     }
 
+    const originalLoans = JSON.stringify(loans);
+
     loan.status = "returned";
     item.status = "available";
 
-    localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans));
+    const updatedLoans = JSON.stringify(loans);
 
-    localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
+    localStorage.setItem(STORAGE_KEYS.LOANS, updatedLoans);
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
+    } catch (saveError) {
+      try {
+        // Avoid overwriting a newer change made in another tab.
+        if (localStorage.getItem(STORAGE_KEYS.LOANS) !== updatedLoans) {
+          throw new Error("The loan records have changed.");
+        }
+
+        localStorage.setItem(STORAGE_KEYS.LOANS, originalLoans);
+      } catch (restoreError) {
+        console.error("Loan recovery failed:", restoreError);
+
+        const error = new Error("Return incomplete.", { cause: saveError });
+
+        error.code = "RETURN_INCOMPLETE";
+        throw error;
+      }
+
+      throw saveError;
+    }
 
     return loan;
   },
