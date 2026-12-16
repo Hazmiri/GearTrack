@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en-GB" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>GearTrack • GT-104 | Browser check</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #19323a;
+        background: #f4f7f6;
+        font:
+          16px/1.48 system-ui,
+          Segoe UI,
+          sans-serif;
+      }
+      main {
+        max-width: 1600px;
+        margin: auto;
+        padding: 0 3vw 32px;
+      }
+      header,
+      .row,
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #cfddda;
+        padding: 16px 0;
+      }
+      header b {
+        letter-spacing: -0.03em;
+        font-size: 20px;
+      }
+      header span {
+        font-weight: 500;
+        color: #546966;
+        font-size: 14px;
+        letter-spacing: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 2.4vw, 35px);
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+        margin: 19px 0 8px;
+      }
+      p {
+        margin: 6px 0;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0;
+      }
+      button,
+      a {
+        font: inherit;
+        font-weight: 650;
+        color: #075b50;
+      }
+      button {
+        padding: 10px 15px;
+        border: 1px solid #bfd2cd;
+        background: white;
+        cursor: pointer;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+      button:hover {
+        background: #e7f3ef;
+      }
+      button.primary {
+        background: #006354;
+        border-color: #006354;
+        color: white;
+      }
+      button.primary:hover {
+        background: #004f44;
+      }
+      button:disabled {
+        opacity: 0.44;
+        cursor: default;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #bc5a16;
+        outline-offset: 3px;
+      }
+      button[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      code {
+        direction: ltr;
+        unicode-bidi: isolate;
+        overflow-wrap: anywhere;
+        font-size: 0.93em;
+      }
+      small,
+      .sub {
+        color: #516965;
+        font-size: 14px;
+      }
+      .hint {
+        background: #e2f1eb;
+        padding: 14px 18px;
+        margin: 16px 0;
+        border-left: 4px solid #087a5c;
+        border-radius: 5px;
+        font-weight: 550;
+        min-height: 56px;
+      }
+      .warn {
+        background: #fff0de;
+        border-color: #a95717;
+        color: #77380b;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(296px, 26%);
+        gap: 18px;
+      }
+      .panel {
+        border: 1px solid #d0ddda;
+        border-radius: 12px;
+        background: white;
+        overflow: hidden;
+      }
+      .bar {
+        padding: 13px 16px;
+        border-bottom: 1px solid #dce5e1;
+      }
+      .empty {
+        padding: 36px 24px;
+        max-width: 690px;
+        margin: 20px auto;
+        text-align: center;
+      }
+      .empty p {
+        margin: 12px 0;
+      }
+      .empty button {
+        margin: 12px;
+      }
+      iframe {
+        display: block;
+        border: none;
+        width: 100%;
+        height: clamp(490px, 70vh, 875px);
+        background: white;
+      }
+      aside {
+        padding: 17px;
+        align-self: start;
+      }
+      ol {
+        padding: 0;
+        margin: 4px 0 14px;
+        list-style: none;
+      }
+      li {
+        padding: 12px 0;
+        border-bottom: 1px solid #e0e8e6;
+      }
+      li b {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      li .row {
+        gap: 5px;
+      }
+      li p {
+        font-size: 13px;
+        margin: 4px 0;
+        overflow-wrap: anywhere;
+        color: #4b6364;
+      }
+      em {
+        font-style: normal;
+        font-size: 12px;
+        font-weight: 650;
+        padding: 3px 7px;
+        border-radius: 6px;
+        background: #eef3f2;
+        color: #456361;
+      }
+      .pass {
+        background: #d7f3e4;
+        color: #005641;
+      }
+      .fail {
+        background: #ffeadc;
+        color: #8e3514;
+      }
+      #download {
+        width: 100%;
+        margin-bottom: 9px;
+      }
+      details {
+        font-size: 14px;
+        margin-top: 14px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+        color: #075b50;
+      }
+      :lang(ar) {
+        letter-spacing: normal;
+      }
+      html[dir="rtl"] body {
+        font-family: Tahoma, Arial, sans-serif;
+        line-height: 1.6;
+      }
+      html[dir="rtl"] .hint {
+        border-width: 0 4px 0 0;
+        border-style: solid;
+      }
+      @media (max-width: 890px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        iframe {
+          height: 65vh;
+        }
+        .empty {
+          margin: 0;
+          padding: 20px;
+        }
+        main {
+          padding: 0 14px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>GearTrack <span dir="ltr"> / GT-104</span></b
+        ><button id="lang" type="button">العربية</button>
+      </header>
+      <h1 id="title"></h1>
+      <p id="subtitle" class="sub"></p>
+      <div class="hint" id="hint" role="status" aria-live="polite"></div>
+      <div class="grid">
+        <section class="panel">
+          <div class="bar row">
+            <h2 id="preview"></h2>
+            <code dir="ltr">index.html</code>
+          </div>
+          <div id="empty" class="empty">
+            <p id="help"></p>
+            <code>docs/tests/GT-104-Browser-Check.html</code>
+            <p id="local" hidden>
+              <a
+                href="http://127.0.0.1:5500/docs/tests/GT-104-Browser-Check.html"
+                dir="ltr"
+                >http://127.0.0.1:5500/docs/tests/GT-104-Browser-Check.html</a
+              >
+            </p>
+            <button class="primary" id="load" type="button"></button>
+          </div>
+          <iframe id="app" hidden title="GearTrack"></iframe>
+        </section>
+        <aside class="panel">
+          <div class="row">
+            <h2 id="checks"></h2>
+            <strong id="score" dir="ltr"></strong>
+          </div>
+          <ol id="list"></ol>
+          <button id="download" type="button" disabled></button>
+          <small id="note"></small>
+          <details>
+            <summary id="scope"></summary>
+            <p id="limit"></p>
+          </details>
+        </aside>
+      </div>
+    </main>
+    <script>
+      "use strict";
+      // This file observes the application in a same-origin frame. Only the operator activates the return.
+      const $ = (id) => document.getElementById(id);
+      const app = $("app");
+      const local =
+        ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+        ["http:", "https:"].includes(location.protocol);
+      const target = new URL("../../index.html", location.href);
+      let ar = false,
+        phase = local ? "ready" : "file",
+        timer,
+        stamp,
+        focusId = "",
+        finished;
+      const t = (en, arabic) => (ar ? arabic : en);
+      const labels = [
+        ["Initial loan", "الإعارة قبل البدء"],
+        ["Keyboard return", "الإرجاع بلوحة المفاتيح"],
+        ["Updated lists", "تحديث القائمتين"],
+        ["Keyboard focus", "موضع التركيز"],
+        ["Saved records", "السجلّات المحفوظة"],
+        ["After refresh", "بعد تحديث الصفحة"],
+      ];
+      const expected = [
+        "Sony FX3: EQ-102 loaned, LN-501 the only active loan; return button present.",
+        "Reach Mark Returned with Tab, then activate it with Enter.",
+        "Sony FX3 available with Checkout; no active loans remain.",
+        "Focus moves to the Active Loans heading (#active-loans-heading).",
+        "LN-501 returned and EQ-102 available in localStorage.",
+        "A fresh load still shows the available camera, the empty active list and the saved status pair.",
+      ];
+      const results = labels.map(() => ({ pass: null, en: "", ar: "" }));
+      const text = (id, value) => {
+        $(id).textContent = value;
+      };
+      function record(i, pass, en, arabic) {
+        results[i] = { pass, en, ar: arabic };
+      }
+      function paint() {
+        document.documentElement.lang = ar ? "ar" : "en-GB";
+        document.documentElement.dir = ar ? "rtl" : "ltr";
+        text("lang", t("العربية", "English"));
+        text("title", t("Return the Sony FX3", "إرجاع كاميرا سوني FX3"));
+        text(
+          "subtitle",
+          t(
+            "Use a fresh private session. Pressing Enter changes the sample loan in that session.",
+            "استخدم جلسة تصفّح خاص جديدة. الضغط على Enter يغيّر الإعارة التجريبية في تلك الجلسة.",
+          ),
+        );
+        text("preview", t("GearTrack application", "تطبيق GearTrack"));
+        text("load", t("Load GearTrack", "فتح التطبيق"));
+        text("checks", t("Browser checks", "اختبارات المتصفّح"));
+        text("scope", t("What this checks", "نطاق الاختبار"));
+        text(
+          "limit",
+          t(
+            "This page reads the sample statuses and observes your keyboard input. It reloads the framed page once. It does not simulate save errors, test multiple tabs or check what happens after closing the private session.",
+            "تقرأ هذه الصفحة حالات السجلّات التجريبية وتراقب استخدام لوحة المفاتيح، ثم تعيد تحميل التطبيق مرّة واحدة. لا تختبر أخطاء الحفظ أو تعدّد علامات التبويب أو بقاء البيانات بعد إغلاق الجلسة الخاصة.",
+          ),
+        );
+        text("download", t("Save report (.md)", "حفظ التقرير (.md)"));
+        text(
+          "note",
+          t(
+            "The English report contains observations and a timestamp. No borrower details are exported.",
+            "يتضمّن التقرير الإنجليزي الملاحظات ووقت الاختبار، ولا يتضمّن بيانات المستعير.",
+          ),
+        );
+        const messages = {
+          file: [
+            "Open this check through Live Server, not by double-clicking the downloaded file.",
+            "افتح الاختبار عبر Live Server بدلاً من فتح الملف مباشرةً.",
+          ],
+          ready: [
+            "Start Live Server in GearTrack. In a new private session, select Load GearTrack below.",
+            "شغّل Live Server من مشروع GearTrack، ثم اختر «فتح التطبيق» في جلسة تصفّح خاص جديدة.",
+          ],
+          loading: [
+            "Checking the initial records…",
+            "جارٍ التحقّق من السجلّات الأولية…",
+          ],
+          waiting: [
+            "Use Tab until Mark Returned is highlighted on the Sony FX3 card. Press Enter once, then wait. The application will refresh itself.",
+            "اضغط Tab حتى يصل التركيز إلى زر Mark Returned في بطاقة سوني، ثم اضغط Enter مرّة واحدة وانتظر. سيُحدّث الاختبار صفحة التطبيق تلقائياً.",
+          ],
+          saving: [
+            "Checking the return. Please leave the keyboard and mouse untouched.",
+            "جارٍ فحص الإرجاع. انتظر من دون استخدام لوحة المفاتيح أو الفأرة.",
+          ],
+          reload: [
+            "Reloading GearTrack to check the saved result…",
+            "جارٍ إعادة تحميل التطبيق للتحقّق من النتيجة المحفوظة…",
+          ],
+          blocked: [
+            "The starting records or controls differ from the expected sample. No return was triggered by the checker. Try a fresh private session or inspect the sample data.",
+            "تختلف السجلّات أو عناصر الصفحة عن المثال المتوقّع. لم ينفّذ الاختبار أيّ إرجاع. استخدم جلسة خاصة جديدة أو راجع البيانات.",
+          ],
+          error: [
+            "Could not inspect GearTrack. Check Live Server, the file location and browser storage access.",
+            "تعذّر فحص التطبيق. تحقّق من تشغيل الخادم وموقع الملف وإتاحة التخزين في المتصفّح.",
+          ],
+          done: [
+            "Checks finished. Review the observations and save your report.",
+            "انتهى الاختبار. راجع الملاحظات ثم احفظ تقريرك.",
+          ],
+        };
+        text("hint", t(...messages[phase]));
+        $("hint").classList.toggle(
+          "warn",
+          ["file", "blocked", "error"].includes(phase) ||
+            results.some((r) => r.pass === false),
+        );
+        $("load").hidden = phase !== "ready";
+        $("empty").hidden = !["ready", "file", "blocked", "error"].includes(
+          phase,
+        );
+        $("local").hidden = phase !== "file";
+        text(
+          "help",
+          phase === "ready"
+            ? t(
+                "This test expects one active loan: LN-501 for the Sony FX3. Keep this file in:",
+                "يبدأ الاختبار بإعارة سارية واحدة لكاميرا سوني برقم LN-501. ضع ملف الاختبار في:",
+              )
+            : t(
+                "Save the checker in the GearTrack project at:",
+                "احفظ ملف الاختبار في مشروع GearTrack في المسار التالي:",
+              ),
+        );
+        $("download").disabled = !finished;
+        const count = results.filter((v) => v.pass === true).length;
+        text("score", count + " / " + results.length);
+        $("list").replaceChildren();
+        results.forEach((r, i) => {
+          const el = document.createElement("li"),
+            head = document.createElement("div"),
+            badge = document.createElement("em"),
+            name = document.createElement("b");
+          head.className = "row";
+          name.textContent = i + 1 + ". " + t(...labels[i]);
+          badge.textContent =
+            r.pass === null
+              ? finished
+                ? t("Untested", "لم يُختبر")
+                : t("Pending", "بانتظار الفحص")
+              : r.pass
+                ? t("Pass", "نجاح")
+                : t("Fail", "إخفاق");
+          badge.className = r.pass === null ? "" : r.pass ? "pass" : "fail";
+          head.append(name, badge);
+          el.append(head);
+          if (r.en) {
+            const p = document.createElement("p");
+            p.textContent = t(r.en, r.ar);
+            el.append(p);
+          }
+          $("list").append(el);
+        });
+      }
+      function setPhase(value) {
+        phase = value;
+        paint();
+      }
+      function end(value = "done") {
+        clearInterval(timer);
+        finished = new Date();
+        if (value !== "done") app.hidden = true;
+        setPhase(value);
+      }
+      $("lang").onclick = () => {
+        ar = !ar;
+        paint();
+      };
+      // Retry a read only while the live page is rendering.
+      function waitFor(fn, ms = 5000) {
+        clearInterval(timer);
+        const until = Date.now() + ms;
+        timer = setInterval(() => {
+          const last = Date.now() >= until;
+          try {
+            fn(last);
+          } catch (e) {
+            clearInterval(timer);
+            console.error(e);
+            end("error");
+          }
+        }, 60);
+      }
+      function inspect() {
+        const d = app.contentDocument;
+        const storage = app.contentWindow.localStorage;
+        const loans = JSON.parse(storage.getItem("geartrack_loans") || "[]");
+        const items = JSON.parse(
+          storage.getItem("geartrack_equipment") || "[]",
+        );
+        const loan = loans.find(
+          (x) => x.id === "LN-501" && x.equipmentId === "EQ-102",
+        );
+        const camera = items.find((x) => x.id === "EQ-102");
+        const activeCount = loans.filter((x) => x.status === "active").length;
+        const status = (value, options) =>
+          options.includes(value) ? value : "unknown";
+        const pair =
+          status(loan?.status, ["active", "returned"]) +
+          " / " +
+          status(camera?.status, ["loaned", "available"]);
+        const equipment = d.getElementById("equipment-list"),
+          list = d.getElementById("active-loans-list");
+        const visible = (el) =>
+          Boolean(
+            el &&
+            el.getClientRects().length &&
+            d.defaultView.getComputedStyle(el).visibility !== "hidden",
+          );
+        const findButton = (area, pattern) =>
+          [...(area?.querySelectorAll("button") || [])].find(
+            (b) =>
+              visible(b) && !b.disabled && pattern.test(b.innerText.trim()),
+          );
+        const sony = [...(equipment?.children || [])].find(
+          (el) => visible(el) && /Sony\s+FX3/i.test(el.innerText),
+        );
+        const btn = findButton(list, /^mark\s+returned$/i);
+        const ready = Boolean(
+          sony &&
+          btn &&
+          /Sony\s+FX3/i.test(list.innerText) &&
+          /\bloaned\b/i.test(sony.innerText),
+        );
+        const available = Boolean(
+          sony &&
+          /\bavailable\b/i.test(sony.innerText) &&
+          findButton(sony, /^check\s*out$/i),
+        );
+        const empty = Boolean(
+          visible(list) &&
+          /no\s+active\s+loans/i.test(list.innerText) &&
+          !list.querySelector(".loan-card") &&
+          !btn,
+        );
+        const saved = pair === "returned / available" && activeCount === 0;
+        return {
+          d,
+          activeCount,
+          pair,
+          ready,
+          btn,
+          available,
+          empty,
+          saved,
+          focus: d.activeElement?.id === "active-loans-heading",
+        };
+      }
+      let tabMode = false;
+      function mode(e) {
+        if (!e.isTrusted) return;
+        if (e.type === "pointerdown") tabMode = false;
+        if (e.key === "Tab") tabMode = true;
+      }
+      window.addEventListener("keydown", mode, true);
+      window.addEventListener("pointerdown", mode, true);
+      function watch(s) {
+        clearInterval(timer);
+        const { d, btn } = s;
+        d.addEventListener("pointerdown", mode, true);
+        let reached = false,
+          enter = false;
+        d.addEventListener(
+          "focusin",
+          (e) => {
+            if (e.target === btn) reached = tabMode;
+          },
+          true,
+        );
+        d.addEventListener(
+          "keydown",
+          (e) => {
+            mode(e);
+            if (
+              e.target === btn &&
+              e.isTrusted &&
+              e.key === "Enter" &&
+              !e.repeat
+            )
+              enter = reached && tabMode;
+          },
+          true,
+        );
+        d.addEventListener(
+          "click",
+          (e) => {
+            if (phase !== "waiting" || !btn.contains(e.target) || !e.isTrusted)
+              return;
+            const keyboard = enter && tabMode && e.detail === 0;
+            record(
+              1,
+              keyboard,
+              keyboard
+                ? "Tab and Enter observed."
+                : "Tab followed by Enter was not confirmed.",
+              keyboard
+                ? "رُصد استخدام Tab ثم Enter."
+                : "لم يُرصد تسلسل Tab ثم Enter.",
+            );
+            setPhase("saving");
+            waitFor((last) => {
+              const a = inspect();
+              if (!last && !(a.saved && a.available && a.empty && a.focus))
+                return;
+              clearInterval(timer);
+              const enList =
+                (a.available
+                  ? "Available with Checkout"
+                  : "Availability or Checkout not confirmed") +
+                "; " +
+                (a.empty ? "empty list shown." : "empty list not confirmed.");
+              const arList =
+                (a.available
+                  ? "متاحة مع زر Checkout"
+                  : "لم تتأكّد الإتاحة أو وجود الزر") +
+                "؛ " +
+                (a.empty ? "القائمة فارغة." : "لم يتأكّد فراغ القائمة.");
+              record(2, a.available && a.empty, enList, arList);
+              record(
+                3,
+                a.focus,
+                a.focus
+                  ? "Active Loans heading focused."
+                  : "Focus on the Active Loans heading was not confirmed.",
+                a.focus
+                  ? "انتقل التركيز إلى عنوان الإعارات."
+                  : "لم يتأكّد انتقال التركيز إلى عنوان الإعارات.",
+              );
+              record(
+                4,
+                a.saved,
+                a.pair + "; active: " + a.activeCount,
+                a.pair + "؛ عدد الإعارات السارية: " + a.activeCount,
+              );
+              if (!a.saved) {
+                end();
+                return;
+              }
+              setPhase("reload");
+              reloadPage();
+            });
+          },
+          true,
+        );
+        setPhase("waiting");
+      }
+      function whenLoaded() {
+        const first = phase === "loading";
+        if (!first && phase !== "reload") return;
+        clearTimeout(timer);
+        waitFor((last) => {
+          const s = inspect();
+          if (first) {
+            const ok =
+              s.ready && s.activeCount === 1 && s.pair === "active / loaned";
+            if (!ok && !last) return;
+            const msg = s.pair + "; active: " + s.activeCount;
+            const msgAr = s.pair + "؛ عدد الإعارات السارية: " + s.activeCount;
+            record(
+              0,
+              ok,
+              msg + (s.ready ? "" : " (check the page controls)"),
+              msgAr + (s.ready ? "" : " (تحقّق من عناصر الصفحة)"),
+            );
+            if (!ok) {
+              end("blocked");
+              return;
+            }
+            watch(s);
+          } else {
+            const ok = s.saved && s.available && s.empty;
+            if (!ok && !last) return;
+            record(
+              5,
+              ok,
+              s.pair +
+                (ok
+                  ? "; both lists confirmed."
+                  : "; saved state or lists not confirmed."),
+              s.pair +
+                (ok
+                  ? "؛ تأكّدت القائمتان."
+                  : "؛ لم تتأكّد حالة الحفظ أو القائمتان."),
+            );
+            end();
+          }
+        });
+      }
+      function reloadPage() {
+        clearInterval(timer);
+        app.onload = whenLoaded;
+        timer = setTimeout(() => end("error"), 12000);
+        if (phase === "loading") {
+          app.hidden = false;
+          app.src = target.href;
+        } else app.contentWindow.location.reload();
+      }
+      $("load").onclick = () => {
+        if (!local || phase !== "ready") return;
+        stamp = new Date();
+        setPhase("loading");
+        reloadPage();
+      };
+      $("download").onclick = () => {
+        if (!finished) return;
+        const passed = results.filter((r) => r.pass === true).length,
+          failed = results.filter((r) => r.pass === false).length;
+        const result =
+          phase === "blocked"
+            ? "Starting conditions not met"
+            : phase === "error"
+              ? "Unable to inspect the application"
+              : passed === results.length
+                ? "All checks passed"
+                : failed
+                  ? "Review failures"
+                  : "Incomplete";
+        const browser =
+          navigator.userAgent
+            .match(/(?:Edg|Firefox|Chrome|Version)\/[0-9.]+/g)
+            ?.pop() || "Not recorded";
+        const lines = [
+          "# GearTrack · GT-104 · Browser check",
+          "",
+          "Started (UTC): " + stamp.toISOString(),
+          "",
+          "Report generated (UTC): " + finished.toISOString(),
+          "",
+          "Browser identifier: " + browser + " · " + location.origin,
+          "",
+          "Result: " +
+            result +
+            ". " +
+            passed +
+            " passed, " +
+            failed +
+            " failed, " +
+            (results.length - passed - failed) +
+            " untested.",
+          "",
+          "## Method",
+          "",
+          "Load the locally served application in the browser checker with one active sample loan (LN-501, Sony FX3, EQ-102). Use Tab to reach Mark Returned and press Enter. The checker observes the interface, reads the stored status pair and reloads the application once if the return was saved.",
+          "",
+          "| Check | Expected | Observed | Result |",
+          "| --- | --- | --- | --- |",
+        ];
+        results.forEach((r, i) =>
+          lines.push(
+            "| " +
+              labels[i][0] +
+              " | " +
+              expected[i] +
+              " | " +
+              (r.en || "No observation") +
+              " | " +
+              (r.pass === null ? "Untested" : r.pass ? "Pass" : "Fail") +
+              " |",
+          ),
+        );
+        lines.push(
+          "",
+          "The loan status is shown first. This check concerns a single browser session. It does not test failure recovery, competing tabs, closing the browser or assistive technology.",
+          "",
+        );
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(
+          new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" }),
+        );
+        a.href = url;
+        a.download =
+          "GT-104-browser-" +
+          finished.toISOString().slice(0, 19).replaceAll(":", "-") +
+          "Z.md";
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      paint();
+    </script>
+  </body>
+</html>
