@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 16 December 2026
-- Feature: GT-104 · Mark Returneds
+- Feature: GT-104 · Mark Returned
 - Implementation: `2d46b74`
 
 ## Context
