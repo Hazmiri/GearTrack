@@ -5,15 +5,152 @@
 
 import { dataService } from "./dataService.js";
 
+let selectedEquipmentId = null;
+
 window.addEventListener("DOMContentLoaded", start);
 
 /**
- * Render the equipment and loans.
+ * Initialise modal listeners and render the equipment and loans.
  */
-
 function start() {
+  setupCheckoutModal();
   renderEquipmentList();
   renderActiveLoans();
+}
+
+/**
+ * Attach Cancel, close-cleanup, and form submission listeners to the shared checkout modal.
+ */
+function setupCheckoutModal() {
+  const dialog = document.getElementById("checkout-dialog");
+  const form = document.getElementById("checkout-form");
+  const cancelButton = document.getElementById("checkout-cancel");
+  const submitButton = document.getElementById("checkout-submit");
+  const errorBox = document.getElementById("checkout-error");
+
+  if (!dialog || !form || !cancelButton || !submitButton || !errorBox) return;
+
+  cancelButton.addEventListener("click", () => {
+    dialog.close();
+  });
+
+  // Runs uniformly on Cancel click, Escape key, or programmatic dialog.close()
+  dialog.addEventListener("close", () => {
+    selectedEquipmentId = null;
+    form.reset();
+    errorBox.hidden = true;
+    errorBox.textContent = "";
+    submitButton.disabled = false;
+    submitButton.textContent = "Confirm Checkout";
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!selectedEquipmentId) {
+      errorBox.textContent =
+        "No equipment item selected. Please close the dialog and try again.";
+      errorBox.hidden = false;
+      return;
+    }
+
+    const formData = new FormData(form);
+    const borrowerName = String(formData.get("borrowerName") ?? "").trim();
+    const borrowerEmail = String(formData.get("borrowerEmail") ?? "").trim();
+    const dueDate = String(formData.get("dueDate") ?? "").trim();
+    const today = new Date().toLocaleDateString("en-CA");
+
+    if (!borrowerName || !borrowerEmail || !dueDate) {
+      errorBox.textContent =
+        "Please complete all fields before confirming checkout.";
+      errorBox.hidden = false;
+      return;
+    }
+
+    if (dueDate < today) {
+      errorBox.textContent = "Return date cannot be in the past.";
+      errorBox.hidden = false;
+      return;
+    }
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Saving…";
+    errorBox.hidden = true;
+    errorBox.textContent = "";
+
+    try {
+      await dataService.saveLoan({
+        equipmentId: selectedEquipmentId,
+        borrowerName,
+        borrowerEmail,
+        dueDate,
+      });
+    } catch (error) {
+      console.error("Could not save loan:", error);
+      errorBox.textContent =
+        "The checkout could not be saved. Please try again.";
+      errorBox.hidden = false;
+      submitButton.disabled = false;
+      submitButton.textContent = "Confirm Checkout";
+      return;
+    }
+
+    dialog.close();
+
+    try {
+      await renderEquipmentList();
+      await renderActiveLoans();
+    } catch (error) {
+      console.error("Could not refresh display after checkout:", error);
+      const feedback = document.getElementById("loan-feedback");
+      if (feedback) {
+        feedback.textContent =
+          "The checkout was saved, but the display could not " +
+          "be updated. Please refresh the page.";
+      }
+      return;
+    }
+
+    try {
+      const loansHeading = document.getElementById("active-loans-heading");
+
+      if (!loansHeading) {
+        throw new Error("Active loans heading was not found.");
+      }
+
+      loansHeading.focus();
+    } catch (error) {
+      console.error("Could not focus active loans heading:", error);
+    }
+  });
+}
+
+/**
+ * Populate and open the shared checkout modal for a chosen equipment item.
+ *
+ * @param {import('./dataService.js').Equipment} item - The available equipment item.
+ */
+function openCheckoutModal(item) {
+  const dialog = document.getElementById("checkout-dialog");
+  const form = document.getElementById("checkout-form");
+  const itemName = document.getElementById("checkout-item-name");
+  const returnDateInput = document.getElementById("return-date");
+  const errorBox = document.getElementById("checkout-error");
+
+  if (!dialog || !form || !itemName || !errorBox) return;
+
+  selectedEquipmentId = item.id;
+  form.reset();
+  errorBox.hidden = true;
+  errorBox.textContent = "";
+  itemName.textContent = `Item: ${item.name}`;
+
+  if (returnDateInput) {
+    // Local YYYY-MM-DD string so past dates are blocked in the date picker
+    returnDateInput.min = new Date().toLocaleDateString("en-CA");
+  }
+
+  dialog.showModal();
 }
 
 /**
@@ -29,7 +166,6 @@ async function renderEquipmentList() {
 
   items.forEach((item) => {
     const card = document.createElement("li");
-    3;
 
     card.className = `equipment-card status-${item.status}`;
 
@@ -50,10 +186,12 @@ async function renderEquipmentList() {
     if (item.status === "available") {
       const checkoutButton = document.createElement("button");
       checkoutButton.type = "button";
+      checkoutButton.className = "btn btn-primary";
       checkoutButton.textContent = "Checkout";
+      checkoutButton.setAttribute("aria-label", `Checkout: ${item.name}`);
 
       checkoutButton.addEventListener("click", () => {
-        console.log("Selected equipment:", item.id, item.name);
+        openCheckoutModal(item);
       });
 
       card.append(checkoutButton);
