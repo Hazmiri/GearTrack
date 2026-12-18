@@ -4,9 +4,14 @@
  */
 
 import { dataService } from "./dataService.js";
+import { filterEquipment, normaliseCategory } from "./equipmentFilter.js";
 
 // Module-level state shared by openCheckoutModal(), close cleanup, and submit.
 let selectedEquipmentId = null;
+
+// Keep the full inventory so changing category needs no further storage reads.
+let equipmentItems = [];
+const categoryFilter = document.getElementById("equipment-category");
 
 window.addEventListener("DOMContentLoaded", start);
 
@@ -15,6 +20,7 @@ window.addEventListener("DOMContentLoaded", start);
  */
 function start() {
   setupCheckoutModal();
+  categoryFilter.addEventListener("change", renderEquipmentCards);
   renderEquipmentList();
   renderActiveLoans();
 }
@@ -206,32 +212,67 @@ function openCheckoutModal(item) {
 }
 
 /**
- * Render the equipment list into the page using safe DOM APIs
- * (createElement + textContent) to prevent DOM-based XSS.
+ * Refresh the inventory after loading, checkout or return.
+ * Include loaned items so their categories never disappear on checkout.
  */
 async function renderEquipmentList() {
-  const container = document.getElementById("equipment-list");
-  const items = await dataService.getEquipment();
+  equipmentItems = await dataService.getEquipment();
+  populateCategoryFilter();
+  renderEquipmentCards();
+}
 
+/** Rebuild the choices from the full inventory, retaining a valid selection. */
+function populateCategoryFilter() {
+  const previousCategory = categoryFilter.value;
+  const categories = new Set();
+  for (const item of equipmentItems) {
+    const category = normaliseCategory(item?.category);
+    if (category) categories.add(category);
+  }
+
+  categoryFilter.replaceChildren(new Option("All", ""));
+  for (const category of categories) {
+    categoryFilter.add(new Option(category, category));
+  }
+
+  categoryFilter.value = categories.has(previousCategory)
+    ? previousCategory
+    : "";
+}
+
+/** Apply the chosen category without changing the full inventory. */
+function renderEquipmentCards() {
+  const container = document.getElementById("equipment-list");
+  const count = document.getElementById("equipment-count");
+  const visibleItems = filterEquipment(equipmentItems, categoryFilter.value);
+
+  count.textContent = equipmentItems.length
+    ? `Showing ${visibleItems.length} of ${equipmentItems.length}`
+    : "No equipment to display.";
   container.replaceChildren();
 
-  items.forEach((item) => {
+  visibleItems.forEach((item) => {
     const card = document.createElement("li");
     card.className = `equipment-card status-${item.status}`;
 
     const heading = document.createElement("h3");
     heading.textContent = item.name;
+    card.append(heading);
 
-    const category = document.createElement("span");
-    category.className = "badge";
-    category.textContent = item.category;
+    const categoryName = normaliseCategory(item.category);
+    if (categoryName) {
+      const category = document.createElement("span");
+      category.className = "badge";
+      category.textContent = categoryName;
+      card.append(category);
+    }
 
     const status = document.createElement("p");
     const statusValue = document.createElement("strong");
     statusValue.textContent = item.status;
     status.append("Status: ", statusValue);
 
-    card.append(heading, category, status);
+    card.append(status);
 
     if (item.status === "available") {
       const checkoutButton = document.createElement("button");

@@ -99,14 +99,24 @@ function seedInitialData() {
 
 seedInitialData();
 
+/**
+ * Read the complete list so a filtered view never limits a checkout or return.
+ * Keep this internal read synchronous for the availability check in saveLoan().
+ *
+ * @param {string} key - One of the GearTrack storage keys.
+ * @returns {Array} The stored records, or an empty list if no records exist.
+ */
+function readRecords(key) {
+  return JSON.parse(localStorage.getItem(key)) || [];
+}
+
 export const dataService = {
   /**
-   * Load equipment data from localStorage.
+   * Load the full inventory, including items currently on loan.
    * @returns {Promise<Equipment[]>} Array of equipment items.
    */
   async getEquipment() {
-    const data = localStorage.getItem(STORAGE_KEYS.EQUIPMENT);
-    return JSON.parse(data) || [];
+    return readRecords(STORAGE_KEYS.EQUIPMENT);
   },
 
   /**
@@ -114,8 +124,7 @@ export const dataService = {
    * @returns {Promise<Loan[]>} Array of loan records.
    */
   async getLoans() {
-    const data = localStorage.getItem(STORAGE_KEYS.LOANS);
-    return JSON.parse(data) || [];
+    return readRecords(STORAGE_KEYS.LOANS);
   },
 
   /**
@@ -140,9 +149,8 @@ export const dataService = {
     }
 
     // Read both keys synchronously so no await gap sits between the check and write.
-    const loans = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOANS)) || [];
-    const equipment =
-      JSON.parse(localStorage.getItem(STORAGE_KEYS.EQUIPMENT)) || [];
+    const loans = readRecords(STORAGE_KEYS.LOANS);
+    const equipment = readRecords(STORAGE_KEYS.EQUIPMENT);
 
     // Recheck availability at save time, not just when the checkout modal opened,
     // to catch stale reads (e.g. item already loaned in another tab).

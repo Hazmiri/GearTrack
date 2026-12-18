@@ -16,7 +16,12 @@
 
     <main class="dashboard">
       <section class="panel">
-        <h2>Available Equipment</h2>
+        <h2>Equipment</h2>
+        <div class="equipment-filter">
+          <label for="equipment-category">Category</label>
+          <select id="equipment-category" aria-controls="equipment-list"></select>
+          <p id="equipment-count" role="status"></p>
+        </div>
         <ul id="equipment-list" class="item-list"></ul>
       </section>
 
