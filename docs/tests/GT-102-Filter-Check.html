@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GearTrack · GT-102 · Filter checks</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(14px,4vw,42px);max-width:1000px;background:#f5f7f7;color:#193237;font:16px/1.55 system-ui,sans-serif}
+header,.summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #cedadb;padding-bottom:14px;color:#095e58}
+h1{font-size:clamp(1.6rem,4vw,2.15rem);margin:24px 0 8px;line-height:1.2}
+p{margin:8px 0 20px;max-width:78ch}
+button{font:inherit;font-weight:600;background:#07675c;color:white;padding:9px 15px;border:0;border-radius:7px;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid #2153ba;outline-offset:3px}
+#lang{background:white;color:#07594e;border:1px solid #9cb2b1}
+.summary{margin:18px 0 12px}
+#status{font-weight:700}
+table{width:100%;background:white;font-size:.93rem;border-collapse:collapse}
+th,td{padding:10px 13px;border-bottom:1px solid #dce5e6;text-align:start;overflow-wrap:anywhere}
+th{background:#dfedeb}td:last-child{color:#075e45;font-weight:bold}
+.bad,td.bad{color:#92291b;background:#ffeded}code{font-size:.94em;direction:ltr;unicode-bidi:isolate}
+details{margin-block:18px}summary{color:#0b6057;cursor:pointer;font-weight:600}
+@media(max-width:600px){th,td{padding:8px 4px;font-size:.8rem}table{table-layout:fixed}th:first-child{width:34%}th:last-child{width:18%}}
+</style>
+<main>
+<header><strong dir="ltr">GearTrack &nbsp; / &nbsp; GT-102</strong><button id="lang" lang="ar">العربية</button></header>
+<h1 id="title">Equipment filter checks</h1>
+<p id="intro"></p>
+<div class="summary"><span id="status" role="status"></span><button id="save" hidden>Save results</button></div>
+<table hidden><thead><tr><th scope="col"></th><th scope="col"></th><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>
+<details><summary id="more"></summary><p id="method"></p></details>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const results = [];
+const rows = [
+  ['EQ-101','Cameras','available'], ['EQ-102','Cameras','loaned'],
+  ['EQ-103','Accessories','available'], ['EQ-104','Laptops','available']
+].map(([id,category,status])=>({id,category,status}));
+const ids = rows.map(item=>item.id).join(', ');
+const tests = [
+  ['All (empty value)','الكل (قيمة فارغة)',rows,'',ids],
+  ['Cameras, including one on loan','الكاميرات بما فيها المُعارة',rows,'Cameras','EQ-101, EQ-102'],
+  ['Accessories','الملحقات',rows,'Accessories','EQ-103'],
+  ['Laptops','الحواسيب',rows,'Laptops','EQ-104'],
+  ['Unknown category','فئة غير موجودة',rows,'Audio','[]'],
+  ['Spaces in the selection','مسافات في الاختيار',rows,'  Cameras  ','EQ-101, EQ-102'],
+  ['Spaces in a record','مسافات في السجل',[{...rows[0],category:' Cameras '},rows[1]],'Cameras','EQ-101, EQ-102'],
+  ['Whitespace only','مسافات فقط',rows,'   ',ids],
+  ['Case matters','حالة الأحرف مهمة',rows,'cameras','[]'],
+  ['Missing selection','اختيار غير محدّد',rows,undefined,ids],
+  ['Empty inventory','مخزون فارغ',[],'Cameras','[]'],
+  ['Non-array input','مدخل ليس مصفوفة',null,'Cameras','[]'],
+  ['Missing category in a filtered list','فئة مفقودة عند التصفية',[null,{id:'EQ-000'},rows[3]],'Laptops','EQ-104']
+];
+let ar=false, problem='',stamp='';
+const t=(en,arabic)=>ar?arabic:en;
+function check(fn){
+  for (const [en,arabic,items,selection,expected] of tests){
+    const input=structuredClone(items);
+    let observed;
+    try{
+      const output=fn(input,selection);
+      if (!Array.isArray(output)) observed='Not an array';
+      else if (output===input) observed='Original array';
+      else if (JSON.stringify(input)!==JSON.stringify(items)) observed='Input changed';
+      else observed=output.length?output.map(x=>x?.id??'?').join(', '):'[]';
+    }catch(error){observed=error.name}
+    results.push({en,arabic,expected,observed,pass:observed===expected});
+  }
+  stamp=new Date().toISOString();
+}
+function draw(){
+  document.documentElement.lang=ar?'ar':'en-GB';
+  document.documentElement.dir=ar?'rtl':'ltr';
+  $('lang').lang=ar?'en':'ar';
+  $('lang').textContent=t('العربية','English');
+  $('title').textContent=t('Equipment filter checks','اختبارات تصفية المعدّات');
+  $('intro').textContent=t('Checks the exported filterEquipment() function using temporary records. The results show item IDs in their original order.','اختبار الدالة filterEquipment() بسجلّات مؤقتة. تعرض النتائج معرّفات المعدّات بترتيبها الأصلي.');
+  $('more').textContent=t('What do the results establish?','ماذا تثبت النتائج؟');
+  $('method').textContent=t('Each call must return a new array, leave the input unchanged and produce the expected IDs. [] means no matches. These checks do not test the dropdown or the dashboard. A new array can still share its item objects with the original.','يجب أن تعيد كل عملية مصفوفة جديدة دون تغيير المدخلات، وبالمعرّفات المتوقعة. تعني [] عدم وجود نتائج. لا يشمل الاختبار القائمة أو واجهة التطبيق. قد تشترك المصفوفتان في كائنات المعدّات نفسها.');
+  const count=results.filter(r=>r.pass).length;
+  $('status').className=problem||count!==results.length?'bad':'';
+  $('status').textContent=problem?t('Could not load the filter. Place this page in docs/tests/ and open it through Live Server. Check js/equipmentFilter.js and its named export.','تعذّر تحميل الدالة. ضع هذه الصفحة في docs/tests/ وافتحها عبر Live Server. تحقّق من مسار الملف واسم الدالة المصدَّرة.'):t(count+' of '+tests.length+' passed','نجح '+count+' من '+tests.length);
+  if(problem)return;
+  $('save').hidden=false;
+  $('save').textContent=t('Save report (.md)','حفظ التقرير بالإنجليزية');
+  document.querySelector('table').hidden=false;
+  const labels=t(['Check','Expected','Observed','Result'],['الاختبار','المتوقّع','الفعلي','النتيجة']);
+  document.querySelectorAll('th').forEach((n,i)=>n.textContent=labels[i]);
+  const body=document.querySelector('tbody');
+  body.replaceChildren();
+  for(const r of results){
+    const tr=body.insertRow();
+    tr.insertCell().textContent=t(r.en,r.arabic);
+    for(const v of [r.expected,r.observed]){const c=tr.insertCell();c.dir='ltr';c.textContent=v}
+    const status=tr.insertCell();
+    status.textContent=r.pass?t('Pass','نجاح'):t('Fail','إخفاق');
+    if(!r.pass)status.className='bad';
+  }
+}
+$('lang').onclick=()=>{ar=!ar;draw()};
+$('save').onclick=()=>{
+  const passed=results.filter(r=>r.pass).length;
+  const lines=['# GearTrack · GT-102 · Equipment filter checks','','Completed (UTC): '+stamp,'',
+    'Module: `js/equipmentFilter.js` · Function: `filterEquipment()`','',
+    'Result: '+passed+' passed, '+(results.length-passed)+' failed.','',
+    'The checker used temporary records. Each call was checked for a new array, unchanged input values and the expected sequence of equipment IDs. These are function checks, not browser interface or storage tests.','',
+    '| Check | Expected | Observed | Result |','| --- | --- | --- | --- |',
+    ...results.map(r=>'| '+[r.en,r.expected,r.observed,r.pass?'Pass':'Fail'].join(' | ')+' |'),'',
+    '## How to repeat','','Serve the project over local HTTP. Open [the filter checker](../GT-102-Filter-Check.html) in docs/tests/ and reload it after editing the module. An empty result is shown as `[]`.',''];
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}));
+  link.download='GT-102-filter-checks.md';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+try{
+  const {filterEquipment}=await import('../../js/equipmentFilter.js');
+  if(typeof filterEquipment!=='function')throw Error('Missing named export');
+  check(filterEquipment);
+}catch(e){problem=e.message;console.error(e)}
+draw();
+</script>
+</html>
