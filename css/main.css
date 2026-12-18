@@ -1,79 +1,96 @@
+/* css/main.css - Global design tokens, reset, and responsive dashboard layout */
 
 :root {
-    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --bg-color: #f4f6f8;
-    --card-bg: #ffffff;
-    --text-main: #2d3748;
-    --text-muted: #718096;
-    --border-color: #e2e8f0;
+  /* Typography */
+  --font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
 
-    --primary: #3182ce;
-    --primary-hover: #2b6cb0;
-    --success-bg: #c6f6d5;
-    --success-text: #22543d;
-    --warning-bg: #feebc8;
-    --warning-text: #744210;
-    --danger-bg: #fed7d7;
-    --danger-text: #742a2a;
+  /* Surfaces, text, and borders */
+  --bg-color: #f4f6f8;
+  --card-bg: #ffffff;
+  --text-main: #2d3748; /* Overrides #374151 / #1f2937 fallbacks in components.css */
+  --text-muted: #718096;
+  --border-color: #e2e8f0;
 
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    --radius: 8px;
+  /* Brand and semantic state colours */
+  --primary: #3182ce;
+  --primary-hover: #2b6cb0;
+  --success-bg: #c6f6d5;
+  --success-text: #22543d;
+  --warning-bg: #feebc8;
+  --warning-text: #744210;
+  /* Reused by #checkout-error and overdue cards (7.55:1, WCAG AA & AAA pass on WebAIM) */
+  --danger-bg: #fed7d7;
+  --danger-text: #742a2a;
+
+  /* Elevation and corner radius */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --radius: 8px;
 }
 
+/*
+ * Universal reset removes default browser spacing across all elements.
+ * Note: margin: 0 also overrides the browser's built-in margin: auto on <dialog>,
+ * so .modal in css/components.css explicitly restores margin: auto to centre it.
+ */
 * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-    font-family: var(--font-family);
-    background-color: var(--bg-color);
-    color: var(--text-main);
-    line-height: 1.5;
-    padding: 24px;
+  font-family: var(--font-family);
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  line-height: 1.5;
+  padding: 24px;
 }
 
+/* Top application banner */
 .app-header {
-    max-width: 1200px;
-    margin: 0 auto 24px auto;
-    padding: 16px 24px;
-    background-color: var(--card-bg);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-sm);
+  max-width: 1200px;
+  margin: 0 auto 24px auto;
+  padding: 16px 24px;
+  background-color: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .app-header h1 {
-    font-size: 1.5rem;
-    color: var(--text-main);
+  font-size: 1.5rem;
+  color: var(--text-main);
 }
 
+/* Two-panel dashboard: stacked on narrow screens, side-by-side from 768px up */
 .dashboard {
-    max-width: 1200px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
 }
 
 @media (min-width: 768px) {
-    .dashboard {
-        grid-template-columns: 1fr 1fr;
-    }
+  .dashboard {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
+/* Shared container styling for Available Equipment and Active Loans panels */
 .panel {
-    background-color: var(--card-bg);
-    border-radius: var(--radius);
-    padding: 20px;
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border-color);
+  background-color: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
 }
 
 .panel h2 {
-    font-size: 1.2rem;
-    margin-bottom: 16px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--bg-color);
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--bg-color);
 }

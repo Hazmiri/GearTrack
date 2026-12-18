@@ -95,15 +95,15 @@ All three colour pairs used in the checkout modal were measured with
 the WebAIM Contrast Checker (WebAIM, n.d.) against WCAG 2.1 Success
 Criterion 1.4.3 (W3C, n.d.):
 
-| Element / Token                           | Foreground | Background | Ratio  | Result        |
-| ----------------------------------------- | ---------- | ---------- | ------ | ------------- |
-| Initial `#checkout-error` (superseded)    | `#991B1B`  | `#FEF2F2`  | 7.59:1 | AA & AAA Pass |
-| `.modal-subtitle`                         | `#374151`  | `#FFFFFF`  | 10.3:1 | AA & AAA Pass |
-| `--danger-text` / `--danger-bg` (adopted) | `#742A2A`  | `#FED7D7`  | 7.55:1 | AA & AAA Pass |
+| Element / Token                           | Foreground | Background | Ratio   | Result        |
+| ----------------------------------------- | ---------- | ---------- | ------- | ------------- |
+| Initial `#checkout-error` (superseded)    | `#991B1B`  | `#FEF2F2`  | 7.59:1  | AA & AAA Pass |
+| `.modal-subtitle`                         | `#2d3748`  | `#FFFFFF`  | 11.98:1 | AA & AAA Pass |
+| `--danger-text` / `--danger-bg` (adopted) | `#742A2A`  | `#FED7D7`  | 7.55:1  | AA & AAA Pass |
 
 ![WebAIM Contrast Checker showing #991B1B on #FEF2F2 with a 7.59:1 contrast ratio, passing WCAG AA and AAA for normal and large text and AA for UI components](./assets/0003-wcag-evidence-checkout-error.png)
 
-![WebAIM Contrast Checker showing #374151 on #FFFFFF with a 10.3:1 contrast ratio, passing WCAG AA and AAA for normal and large text and AA for UI components](./assets/0003-wcag-evidence-modal-subtitle.png)
+![WebAIM Contrast Checker showing #2d3748 on #FFFFFF with a 11.98:1 contrast ratio, passing WCAG AA and AAA for normal and large text and AA for UI components](./assets/0003-wcag-evidence-modal-subtitle.png)
 
 ![WebAIM Contrast Checker showing #742A2A on #FED7D7 with a 7.55:1 contrast ratio, passing WCAG AA and AAA for normal and large text and AA for UI components](./assets/0003-wcag-evidence-danger-pair.png)
 

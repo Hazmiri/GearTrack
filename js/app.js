@@ -5,6 +5,7 @@
 
 import { dataService } from "./dataService.js";
 
+// Module-level state shared by openCheckoutModal(), close cleanup, and submit.
 let selectedEquipmentId = null;
 
 window.addEventListener("DOMContentLoaded", start);
@@ -19,7 +20,8 @@ function start() {
 }
 
 /**
- * Attach Cancel, close-cleanup, and form submission listeners to the shared checkout modal.
+ * Attach Cancel, Escape-cancel, close-cleanup, and form submission listeners
+ * to the shared checkout modal.
  */
 function setupCheckoutModal() {
   const dialog = document.getElementById("checkout-dialog");
@@ -30,22 +32,37 @@ function setupCheckoutModal() {
 
   if (!dialog || !form || !cancelButton || !submitButton || !errorBox) return;
 
+  // Close the modal cleanly when the user clicks Cancel.
   cancelButton.addEventListener("click", () => {
     dialog.close();
   });
 
-  // Runs uniformly on Cancel click, Escape key, or programmatic dialog.close()
+  // Intercept Escape (the dialog 'cancel' event) while a save is in progress,
+  // so the user cannot dismiss the dialog mid-write via the keyboard.
+  // dataService.js also validates and protects storage writes independently,
+  // as a second layer that does not depend on this UI-level guard.
+  dialog.addEventListener("cancel", (event) => {
+    if (cancelButton.disabled) {
+      event.preventDefault();
+    }
+  });
+
+  // Runs uniformly on Cancel click, Escape key, or programmatic dialog.close().
   dialog.addEventListener("close", () => {
     selectedEquipmentId = null;
     form.reset();
     errorBox.hidden = true;
     errorBox.textContent = "";
+    cancelButton.disabled = false;
     submitButton.disabled = false;
     submitButton.textContent = "Confirm Checkout";
   });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+
+    // Prevent duplicate submissions (e.g. pressing Enter repeatedly while saving).
+    if (submitButton.disabled) return;
 
     if (!selectedEquipmentId) {
       errorBox.textContent =
@@ -58,8 +75,11 @@ function setupCheckoutModal() {
     const borrowerName = String(formData.get("borrowerName") ?? "").trim();
     const borrowerEmail = String(formData.get("borrowerEmail") ?? "").trim();
     const dueDate = String(formData.get("dueDate") ?? "").trim();
+
+    // Local YYYY-MM-DD string (not UTC) so same-day returns stay valid near midnight.
     const today = new Date().toLocaleDateString("en-CA");
 
+    // Manual emptiness check closes the whitespace-only gap left by HTML 'required'.
     if (!borrowerName || !borrowerEmail || !dueDate) {
       errorBox.textContent =
         "Please complete all fields before confirming checkout.";
@@ -67,17 +87,21 @@ function setupCheckoutModal() {
       return;
     }
 
+    // Manual date check backs up the input's min attribute if a user types a past date.
     if (dueDate < today) {
       errorBox.textContent = "Return date cannot be in the past.";
       errorBox.hidden = false;
       return;
     }
 
+    // Lock both controls while saving so the user cannot double-submit or cancel mid-write.
     submitButton.disabled = true;
     submitButton.textContent = "Saving…";
+    cancelButton.disabled = true;
     errorBox.hidden = true;
     errorBox.textContent = "";
 
+    // Step 1: Persist the new loan and equipment update.
     try {
       await dataService.saveLoan({
         equipmentId: selectedEquipmentId,
@@ -87,22 +111,49 @@ function setupCheckoutModal() {
       });
     } catch (error) {
       console.error("Could not save loan:", error);
+      errorBox.hidden = false;
+
+      if (error.code === "CHECKOUT_INCOMPLETE") {
+        // Keep submit disabled because loans and equipment records may now disagree.
+        errorBox.textContent =
+          "Check both records before lending this item again. " +
+          "The loan and equipment statuses may disagree.";
+        submitButton.textContent = "Checkout incomplete";
+        submitButton.disabled = true;
+        return;
+      }
+
+      if (error.code === "ITEM_UNAVAILABLE") {
+        // Keep submit disabled because retrying cannot succeed on an unavailable item.
+        errorBox.textContent =
+          "This item is no longer available. Close the dialog and refresh the page.";
+        submitButton.textContent = "Item unavailable";
+        submitButton.disabled = true;
+        return;
+      }
+
+      // Generic or rolled-back failure: let the user edit or retry.
       errorBox.textContent =
         "The checkout could not be saved. Please try again.";
-      errorBox.hidden = false;
       submitButton.disabled = false;
       submitButton.textContent = "Confirm Checkout";
       return;
+    } finally {
+      // Re-enable Cancel after saving completes or fails so the user can close the dialog.
+      cancelButton.disabled = false;
     }
 
+    // Step 2: Close the modal before refreshing so a render error cannot invite a second save.
     dialog.close();
+
+    const feedback = document.getElementById("loan-feedback");
+    if (feedback) feedback.textContent = "";
 
     try {
       await renderEquipmentList();
       await renderActiveLoans();
     } catch (error) {
       console.error("Could not refresh display after checkout:", error);
-      const feedback = document.getElementById("loan-feedback");
       if (feedback) {
         feedback.textContent =
           "The checkout was saved, but the display could not " +
@@ -111,6 +162,7 @@ function setupCheckoutModal() {
       return;
     }
 
+    // Step 3: Move focus to Active Loans because the clicked Checkout button is now removed.
     try {
       const loansHeading = document.getElementById("active-loans-heading");
 
@@ -146,7 +198,7 @@ function openCheckoutModal(item) {
   itemName.textContent = `Item: ${item.name}`;
 
   if (returnDateInput) {
-    // Local YYYY-MM-DD string so past dates are blocked in the date picker
+    // Local YYYY-MM-DD string so past dates are blocked in the native date picker.
     returnDateInput.min = new Date().toLocaleDateString("en-CA");
   }
 
@@ -154,9 +206,8 @@ function openCheckoutModal(item) {
 }
 
 /**
- * Render the equipment list into the page.
- * This loads all equipment items from localStorage via dataService,
- * then creates HTML cards for each item.
+ * Render the equipment list into the page using safe DOM APIs
+ * (createElement + textContent) to prevent DOM-based XSS.
  */
 async function renderEquipmentList() {
   const container = document.getElementById("equipment-list");
@@ -166,7 +217,6 @@ async function renderEquipmentList() {
 
   items.forEach((item) => {
     const card = document.createElement("li");
-
     card.className = `equipment-card status-${item.status}`;
 
     const heading = document.createElement("h3");
@@ -202,8 +252,8 @@ async function renderEquipmentList() {
 }
 
 /**
- * Render the list of active loans into the page.
- * It also looks up the equipment name for each loan.
+ * Render the list of active loans into the page using safe DOM APIs
+ * (createElement + textContent) to prevent DOM-based XSS.
  */
 async function renderActiveLoans() {
   const container = document.getElementById("active-loans-list");
@@ -235,20 +285,16 @@ async function renderActiveLoans() {
     heading.textContent = item ? item.name : "Unknown Equipment";
 
     const borrower = document.createElement("p");
-
     const borrowerLabel = document.createElement("strong");
     borrowerLabel.textContent = "Borrower: ";
-
     borrower.append(
       borrowerLabel,
       `${loan.borrowerName} (${loan.borrowerEmail})`,
     );
 
     const dueDate = document.createElement("p");
-
     const dueDateLabel = document.createElement("strong");
     dueDateLabel.textContent = "Due Date: ";
-
     dueDate.append(dueDateLabel, loan.dueDate);
 
     const returnButton = document.createElement("button");
@@ -279,6 +325,7 @@ async function renderActiveLoans() {
         returnError.hidden = false;
 
         if (error.code === "RETURN_INCOMPLETE") {
+          // Keep disabled so staff inspect both records before lending again.
           returnError.textContent =
             "Check both records before lending this item again. " +
             "The loan and equipment statuses may disagree.";
@@ -298,6 +345,7 @@ async function renderActiveLoans() {
 
       returnButton.textContent = "Returned";
 
+      // Separate refresh try/catch so a display issue never claims the return failed.
       try {
         await renderEquipmentList();
         await renderActiveLoans();
@@ -310,6 +358,7 @@ async function renderActiveLoans() {
         return;
       }
 
+      // Move focus to Active Loans because the clicked Mark Returned button is removed.
       try {
         const loansHeading = document.getElementById("active-loans-heading");
 

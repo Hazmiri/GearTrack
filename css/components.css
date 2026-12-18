@@ -1,4 +1,4 @@
-/* css/components.css - Component level styles */
+/* css/components.css - Component-level styles for lists, cards, badges, buttons, and modal */
 
 /* Item Lists */
 .item-list {
@@ -34,7 +34,7 @@
   color: var(--text-muted);
 }
 
-/* Badges */
+/* Category Badges */
 .badge {
   display: inline-block;
   padding: 2px 8px;
@@ -46,7 +46,7 @@
   margin-bottom: 8px;
 }
 
-/* Status variants */
+/* Equipment Status Accent Borders */
 .status-available {
   border-left: 4px solid #38a169;
 }
@@ -55,7 +55,7 @@
   border-left: 4px solid #dd6b20;
 }
 
-/* Loan Cards */
+/* Active Loan Cards */
 .loan-card {
   padding: 14px 18px;
   border-radius: var(--radius);
@@ -76,7 +76,7 @@
   margin-bottom: 4px;
 }
 
-/* Overdue Loan Highlight (For GT-104) */
+/* Overdue Loan Highlight (reserved for GT-105) */
 .loan-card.overdue {
   background-color: var(--danger-bg);
   border-color: #feb2b2;
@@ -87,7 +87,7 @@
   color: var(--danger-text);
 }
 
-/* Buttons & Inputs (For GT-101) */
+/* Buttons */
 .btn {
   display: inline-block;
   padding: 8px 16px;
@@ -115,7 +115,17 @@
 
 /* Checkout Modal (GT-101) */
 .modal {
+  /* Responsive width with 16px breathing room on left and right edges */
   width: min(100% - 32px, 440px);
+  /* Keep 16px top/bottom clearance and scroll internally on shorter viewports */
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  /*
+   * Restores native <dialog> viewport centring after * { margin: 0; } in main.css.
+   * Because showModal() places the dialog in the top layer with inset: 0,
+   * margin: auto centres it horizontally and vertically without position hacks.
+   */
+  margin: auto;
   padding: 24px;
   border: 1px solid var(--border-color, #d1d5db);
   border-radius: 10px;
@@ -124,6 +134,7 @@
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
 }
 
+/* Dimmed background layer rendered natively by dialog.showModal() */
 .modal::backdrop {
   background-color: rgba(15, 23, 42, 0.55);
 }
@@ -138,6 +149,17 @@
   margin: 0;
 }
 
+/* Prevent long item names, emails, or error strings from overflowing the modal */
+.modal-form h2,
+.modal-form p {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Selected equipment label inside the modal.
+ * Resolves to --text-main (#2d3748) from main.css; #374151 is only a fallback.
+ * If keeping ADR-0003 exact, run #2d3748 on #FFFFFF through WebAIM to match.
+ */
 .modal-subtitle {
   margin: 0;
   font-size: 0.95rem;
@@ -167,12 +189,20 @@
   border-radius: 6px;
 }
 
+/* Clear keyboard focus indicator for inputs and modal buttons */
 .form-group input:focus-visible,
 .modal button:focus-visible {
   outline: 3px solid var(--primary, #2563eb);
   outline-offset: 2px;
 }
 
+/* Visual cue when buttons are locked during saving or blocked error states */
+.modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Inline alert banner; reuses main.css danger tokens (7.55:1 contrast ratio) */
 #checkout-error {
   margin: 0;
   padding: 8px 10px;

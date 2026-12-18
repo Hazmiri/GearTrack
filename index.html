@@ -21,17 +21,26 @@
       </section>
 
       <section class="panel">
+        <!-- tabindex="-1" lets JS move keyboard focus here after checkout or return -->
         <h2 id="active-loans-heading" tabindex="-1">Active Loans</h2>
+        <!-- Live status area for post-save UI refresh errors -->
         <p id="loan-feedback" role="alert"></p>
         <div id="active-loans-list" class="item-list"></div>
       </section>
     </main>
 
+    <!--
+      Placed as a direct child of <body> so it stays outside <main>,
+      which becomes inert when dialog.showModal() is called.
+      aria-describedby links the dialog to the selected equipment label.
+    -->
     <dialog
       id="checkout-dialog"
       class="modal"
       aria-labelledby="checkout-dialog-title"
+      aria-describedby="checkout-item-name"
     >
+      <!-- Native HTML5 validation runs before submit because novalidate is not set -->
       <form id="checkout-form" class="modal-form">
         <h2 id="checkout-dialog-title">Checkout Equipment</h2>
         <p id="checkout-item-name" class="modal-subtitle"></p>
@@ -63,6 +72,7 @@
           <input type="date" id="return-date" name="dueDate" required />
         </div>
 
+        <!-- role="alert" announces validation and save errors to screen readers -->
         <p id="checkout-error" role="alert" hidden></p>
 
         <div class="modal-actions">
@@ -76,6 +86,7 @@
       </form>
     </dialog>
 
+    <!-- ES module entry point; requires serving over HTTP (e.g. Live Server) -->
     <script type="module" src="js/app.js"></script>
   </body>
 </html>
