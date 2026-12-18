@@ -1,263 +1,450 @@
-/* css/components.css - Component-level styles for lists, cards, badges, buttons, and modal */
+/* css/components.css - Controls, utilisation meter, cards, alerts, presets, and modals */
 
-/* Item Lists */
-.item-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* Keyboard focus visibility across all interactive surfaces (WCAG 2.4.7 / 2.4.11) */
+:focus-visible,
+#active-loans-heading:focus {
+  outline: 3px solid #155abb;
+  outline-offset: 3px;
 }
 
-/* Category filter (GT-102) */
-.equipment-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
-}
-
-.equipment-filter label {
-  font-weight: 600;
-}
-
-.equipment-filter select {
-  flex: 1 1 10rem;
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px;
+input,
+select,
+button {
   font: inherit;
-  color: var(--text-main);
-  background: var(--card-bg);
-  border: 1px solid #4a5568;
-  border-radius: var(--radius);
+  color: inherit;
+  border-radius: 8px;
+  min-height: 44px; /* Touch target minimum (WCAG 2.5.8 / ergonomic tap target) */
 }
 
-.equipment-filter select:focus-visible {
-  outline: 3px solid #2b6cb0;
-  outline-offset: 2px;
+input,
+select {
+  background: #ffffff;
+  border: 1px solid #71849a;
+  padding: 9px 11px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
-#equipment-count {
-  font-size: 0.875rem;
-  color: #4a5568;
+input::placeholder {
+  color: #586b81;
 }
 
-/* Allow long equipment names and borrower emails to wrap on narrow screens. */
-.equipment-card,
-.loan-card {
-  overflow-wrap: anywhere;
-}
-
-/* Equipment Cards */
-.equipment-card {
-  padding: 14px 18px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-color);
-  background-color: #fafafa;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.equipment-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
-}
-
-.equipment-card h3 {
-  font-size: 1rem;
-  margin-bottom: 4px;
-}
-
-.equipment-card p {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-}
-
-/* Category Badges */
-.badge {
-  display: inline-block;
-  padding: 2px 8px;
-  font-size: 0.75rem;
+label,
+.form-group {
+  display: grid;
+  gap: 5px;
   font-weight: 600;
-  border-radius: 12px;
-  background-color: #e2e8f0;
-  color: #4a5568;
-  margin-bottom: 8px;
-}
-
-/* Equipment Status Accent Borders */
-.status-available {
-  border-left: 4px solid #38a169;
-}
-
-.status-loaned {
-  border-left: 4px solid #dd6b20;
-}
-
-/* Active Loan Cards */
-.loan-card {
-  padding: 14px 18px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-color);
-  background-color: #ffffff;
-  border-left: 4px solid var(--primary);
-}
-
-.loan-card h4 {
-  font-size: 1rem;
-  color: var(--text-main);
-  margin-bottom: 6px;
-}
-
-.loan-card p {
   font-size: 0.875rem;
+}
+
+label input,
+label select,
+.form-group input {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Search label row with subtle keyboard shortcut badge */
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.shortcut-hint {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  font:
+    600 0.72rem/1 ui-monospace,
+    Consolas,
+    monospace;
   color: var(--text-muted);
-  margin-bottom: 4px;
-}
-
-/* Overdue Loan Highlight (reserved for GT-105) */
-.loan-card.overdue {
-  background-color: var(--danger-bg);
-  border-color: #feb2b2;
-  border-left-color: #e53e3e;
-}
-
-.loan-card.overdue p {
-  color: var(--danger-text);
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
 }
 
 /* Buttons */
 .btn {
-  display: inline-block;
-  padding: 8px 16px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #ffffff;
-  background-color: var(--primary);
-  border: none;
-  border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  font-size: 0.9rem;
+  font-weight: 650;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease;
 }
 
-.btn:hover {
-  background-color: var(--primary-hover);
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-hover);
 }
 
 .btn-secondary {
-  background-color: #718096;
+  border-color: #728ba8;
+  color: #144f99;
+  background: #ffffff;
 }
 
 .btn-secondary:hover {
-  background-color: #4a5568;
+  background: #edf5ff;
+  border-color: var(--primary);
 }
 
-/* Checkout Modal (GT-101) */
+.btn:disabled {
+  cursor: not-allowed;
+  background: #e7edf3;
+  color: #4b5f75;
+  border-color: #c3cfda;
+}
+
+/* Utilisation progress bar inside Currently Loaned metric card */
+.metric-bar {
+  width: 100%;
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #e3ebf3;
+  overflow: hidden;
+}
+
+.metric-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--success-text);
+  transition:
+    width 0.25s ease,
+    background-color 0.25s ease;
+}
+
+.metric-bar-fill.load-medium {
+  background: #a15c00;
+}
+
+.metric-bar-fill.load-high {
+  background: var(--danger-text);
+}
+
+/* Data reconciliation banner (hidden unless auditIntegrity() finds an anomaly) */
+.integrity-banner {
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 1px solid #d15c57;
+  border-left: 5px solid #902322;
+  background: #fff3f2;
+  color: #742a2a;
+  font-size: 0.92rem;
+}
+
+.integrity-banner ul {
+  margin-top: 6px;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+
+/* Equipment filter bar and live count */
+#equipment-count,
+.hint {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.equipment-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.item-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* Equipment and Active Loan cards */
+.equipment-card,
+.loan-card {
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  padding: 16px;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.equipment-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  align-items: center;
+  background: #fbfcfe;
+}
+
+.equipment-card:hover {
+  border-color: #b7c8da;
+  box-shadow: var(--shadow-sm);
+}
+
+.equipment-card h3 {
+  grid-column: 1;
+}
+
+.item-id {
+  grid-column: 1;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.badge {
+  grid-column: 1;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+}
+
+.equipment-card p {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  padding: 3px 10px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  border-radius: 24px;
+  font-size: 0.78rem;
+}
+
+.equipment-card.status-loaned p {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.equipment-card .btn {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  justify-self: end;
+  margin-top: 6px;
+}
+
+/* Empty search state */
+#no-matches {
+  background: var(--bg-color);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+#no-matches button {
+  margin-top: 12px;
+}
+
+/* GT-105 Overdue counter pill & non-error action status */
+#overdue-count {
+  width: fit-content;
+  padding: 5px 12px;
+  margin-bottom: 14px;
+  border-radius: 24px;
+  font-weight: 650;
+  font-size: 0.87rem;
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+#overdue-count.warning,
+.late-label {
+  background: #fed7d7;
+  color: #742a2a;
+}
+
+.action-status {
+  margin-bottom: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #a9d9c8;
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Active Loan cards */
+.loan-card {
+  border-left: 4px solid var(--primary);
+}
+
+.loan-card.overdue {
+  background: var(--danger-bg);
+  border-color: #d15c57;
+  border-left-color: #af302b;
+}
+
+.loan-card p {
+  color: var(--text-muted);
+  margin-top: 8px;
+  font-size: 0.93rem;
+}
+
+.loan-card button {
+  margin-top: 15px;
+}
+
+/* Relative timing badges paired with the ISO due date */
+.late-label,
+.due-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  margin-left: 8px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  font-weight: 700;
+  vertical-align: baseline;
+}
+
+.due-chip {
+  background: #e6efff;
+  color: #144f99;
+}
+
+.due-chip.due-today {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+/* Error banners */
+[role="alert"]:not(:empty):not(.integrity-banner),
+.loan-card [role="alert"]:not(:empty) {
+  color: #991b1b;
+  background: #fef2f2;
+  padding: 12px;
+  border: 1px solid #af302b;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+#loan-feedback:not(:empty) {
+  margin-bottom: 14px;
+}
+
+/* Native <dialog> modals — margin: auto restores viewport centring */
 .modal {
-  /* Responsive width with 16px breathing room on left and right edges */
-  width: min(100% - 32px, 440px);
-  /* Keep 16px top/bottom clearance and scroll internally on shorter viewports */
-  max-height: calc(100% - 32px);
+  width: min(450px, 94vw);
+  max-width: 94vw;
+  max-height: 90vh;
   overflow-y: auto;
-  /*
-   * Restores native <dialog> viewport centring after * { margin: 0; } in main.css.
-   * Because showModal() places the dialog in the top layer with inset: 0,
-   * margin: auto centres it horizontally and vertically without position hacks.
-   */
   margin: auto;
+  border: 0;
+  border-radius: 16px;
   padding: 24px;
-  border: 1px solid var(--border-color, #d1d5db);
-  border-radius: 10px;
-  background-color: #ffffff;
-  color: var(--text-main, #1f2937);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  color: var(--text-main);
+  box-shadow: 0 20px 80px rgba(9, 31, 65, 0.25);
 }
 
-/* Dimmed background layer rendered natively by dialog.showModal() */
 .modal::backdrop {
-  background-color: rgba(15, 23, 42, 0.55);
+  background: rgba(10, 28, 46, 0.58);
 }
 
 .modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
 }
 
 .modal-form h2 {
-  margin: 0;
+  font-size: 1.3rem;
 }
 
-/* Prevent long item names, emails, or error strings from overflowing the modal */
-.modal-form h2,
-.modal-form p {
-  overflow-wrap: anywhere;
-}
-
-/*
- * Selected equipment label inside the modal.
- * Resolves to --text-main (#2d3748) from main.css; #374151 is only a fallback.
- * If keeping ADR-0003 exact, run #2d3748 on #FFFFFF through WebAIM to match.
- */
 .modal-subtitle {
-  margin: 0;
-  font-size: 0.95rem;
+  color: #2d3748;
   font-weight: 600;
-  color: var(--text-main, #374151);
+  margin-top: -8px;
 }
 
-.form-group {
+/* Quick local-date preset chips inside the checkout modal */
+.preset-dates {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
+  margin-top: 4px;
 }
 
-.form-group label {
-  font-size: 0.875rem;
+.chip-btn {
+  min-height: 34px;
+  padding: 4px 11px;
+  border: 1px solid #9ab0c9;
+  border-radius: 999px;
+  background: #f5f9ff;
+  color: #144f99;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: var(--text-main, #1f2937);
+  cursor: pointer;
 }
 
-.form-group input {
-  padding: 8px 10px;
-  font-size: 0.95rem;
-  font-family: inherit;
-  color: var(--text-main, #1f2937);
-  background-color: #ffffff;
-  border: 1px solid var(--border-color, #9ca3af);
-  border-radius: 6px;
-}
-
-/* Clear keyboard focus indicator for inputs and modal buttons */
-.form-group input:focus-visible,
-.modal button:focus-visible {
-  outline: 3px solid var(--primary, #2563eb);
-  outline-offset: 2px;
-}
-
-/* Visual cue when buttons are locked during saving or blocked error states */
-.modal button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Inline alert banner; reuses main.css danger tokens (7.55:1 contrast ratio) */
-#checkout-error {
-  margin: 0;
-  padding: 8px 10px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--danger-text, #742a2a);
-  background-color: var(--danger-bg, #fed7d7);
-  border: 1px solid var(--danger-text, #742a2a);
-  border-radius: 6px;
+.chip-btn:hover {
+  background: #e6f0ff;
+  border-color: var(--primary);
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
-  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  .shortcut-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 510px) {
+  .equipment-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .equipment-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .equipment-card .btn {
+    width: 100%;
+  }
+  .equipment-card p {
+    margin-top: 4px;
+  }
+  .modal {
+    padding: 16px;
+  }
+  .modal-actions > button {
+    flex: 1 1 auto;
+  }
+  .loan-card {
+    padding: 12px;
+  }
+}
+
+/* Respect user OS motion preferences (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

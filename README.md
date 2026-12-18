@@ -1,77 +1,56 @@
-# GearTrack — Department Equipment Loan Manager
+# GearTrack | Department Equipment Loan Manager
 
-GearTrack is an internal web application used by college department staff to manage the loaning of shared equipment (cameras, laptops, tripods, and tools) to students and faculty.
+Department staff can check out equipment, track late loans and record returns. Filtering the inventory never hides a return action. The three totals describe the whole department, even if the current search has no matches.
 
-This repository serves as a starter pack inherited from a previous developer. Your task as a junior developer joining the team is to explore the existing architecture, maintain the established coding standards, and implement features from the documented project backlog.
+## Run the app
 
-## Repository Structure
+From the project folder serve `index.html` using VS Code Live Server or run:
 
-```text
-geartrack/
-├── index.html          # Application entry point & HTML skeleton
-├── css/
-│   ├── main.css        # Global CSS reset, variables, & responsive dashboard layout
-│   └── components.css  # Component-specific styles (cards, badges, buttons)
-├── js/
-│   ├── app.js          # Main UI controller & DOM rendering logic
-│   └── dataService.js  # Data abstraction layer (localStorage engine)
-├── README.md           # Project documentation & onboarding guide
-└── backlog.md          # Prioritised task backlog
-
+```powershell
+py -m http.server 5501 --bind 127.0.0.1
 ```
 
-## Architecture & Style Guide
+Open [GearTrack](http://127.0.0.1:5501/) in a fresh private window. Opening the HTML directly does not serve ES modules. There is no build step, runtime package install or backend. Closing the last private window ends that browser session.
 
-### 1. Data Access Architectural Rule
+For a quick demonstration, select Accessories, type `trip` and check out the tripod to `Sample User` at `sample@example.org`, due today. With the original Sony loan outstanding, utilisation changes from 25% to 50%. Select Laptops: the tripod can still be returned on the right. The MacBook stays on the left when the return completes. Use **Clear filters** to see the entire inventory again.
 
-**All data retrieval and persistence must go through `js/dataService.js`.**
-UI components and controller files (`app.js`) must **never** access `localStorage` directly. All data access functions return Promises/async responses to emulate a real asynchronous backend API.
+## Where to look
 
-```javascript
-// Correct usage in components/controllers:
-import { dataService } from './dataService.js';
+| File                                                              | Responsibility                                                                                                                                        |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [index.html](index.html)                                          | Stable dashboard headings, labelled controls, status messages and native dialogs.                                                                     |
+| [app.js](js/app.js)                                               | Events, rendering, focus, midnight refresh and shared updates after checkout or return.                                                               |
+| [dataService.js](js/dataService.js)                               | The sole application storage boundary. Read and write via asynchronous service methods. Validate dates, join IDs and derive utilisation and warnings. |
+| [equipmentFilter.js](js/equipmentFilter.js)                       | Category and name/ID matching plus the debounce helper.                                                                                               |
+| [loanCsv.js](js/loanCsv.js)                                       | Format active rows separately from browser download handling.                                                                                         |
+| [main.css](css/main.css) and [components.css](css/components.css) | Shared colours and layout, card states and form controls.                                                                                             |
 
-const equipment = await dataService.getEquipment();
+Keep native ES modules, `const` by default, `let` for reassignment, camelCase functions, PascalCase constructors and kebab-case CSS selectors. Render record values as text. Keep direct storage access out of the UI; test fixtures deliberately manipulate isolated storage.
+
+## Data and limits
+
+- The keys `geartrack_equipment` and `geartrack_loans` belong to the browser origin. A different port uses separate storage. Use fictional records. There are no accounts or shared database.
+- A successful new return clears that loan’s **borrower name and email**, retaining its ID, equipment ID, due date and returned status. Earlier returned records are not scrubbed. Decide whether the department needs a documented retention period before adopting this behaviour.
+- A CSV includes active contacts, even for equipment hidden by filters. It is a separate copy; a later return does not remove it. Import fields as text and remove test downloads when finished.
+- The browser clock supplies the business date. Recovery checks for a changed value before restoring a failed second write. This cannot make separate storage keys transactional across tabs.
+
+## Scope and evidence
+
+[Original backlog](backlog.md) · [Integration plan](docs/review/plan.md) · [Decision records](docs/adr/README.md) · [Test report](docs/tests/results/dashboard-checks.md) · [Review guide](docs/review/assessment.md)
+
+The core is GT-101 through GT-104. The selected extensions are GT-105 (overdue) and GT-107 (statistics). GT-106 (search) and GT-108 (download) are additional features.
+
+## Repeat the automated checks
+
+The app itself needs no Python packages. For the test suite only, use Python 3.10+ and install the browser builds once. In PowerShell from the repository root:
+
+```powershell
+py -m pip install playwright==1.62.0
+py -m playwright install chromium firefox webkit
+py -B docs/tests/dashboard.py --report "$env:TEMP\geartrack-checks.json"
+py -B docs/tests/transitions.py
 ```
 
-### 2. JavaScript Style Standards
+The runners start a loopback server and use isolated browser profiles. The first command for testing runs all three engines. Append `--engines chromium` for a single engine. For a repeat of the optional accessibility scan, add `--axe "C:\path\to\axe.min.js"` with a local copy of axe-core 4.14.1. Only use `--capture` if intentionally replacing the eight dashboard PNGs. Keep the report and screenshots from the same build.
 
-* **ES Modules:** Use native ES6 module imports/exports (`type="module"` in HTML).
-* **Variable Declaration:** Default to `const`. Use `let` only when reassignment is required. Do not use `var`.
-* **Naming Conventions:**
-* `camelCase` for variable, property, and function names (e.g., `getActiveLoans`).
-* `PascalCase` for constructor functions or component files (e.g., `EquipmentList.js`).
-* `kebab-case` for CSS class names and IDs (e.g., `.equipment-card`, `#active-loans-list`).
-
-
-* **DOM & Security:** When rendering dynamic content into the DOM, ensure user-provided input is sanitised to prevent DOM-based XSS vulnerability vectors.
-
-## Getting Started
-
-1. **Download** this repository to your local machine.
-2. **Launch via Local HTTP Server:** Because this project uses native ES modules (`import`/`export`), opening `index.html` directly via the file system (`file://`) will trigger CORS restrictions. Use a local development server such as the Live Server extension fo r VS Code.
-3. **Inspect the Data:** On initial load, `dataService.js` seeds initial sample data into your browser's `localStorage`. You can clear your browser storage at any time to reset to the default state.
-
-## Features Working Out-of-the-Box
-
-* **Data Seeding & Persistence:** Automated initial data bootstrap into `localStorage` if empty.
-* **Equipment List View:** Dynamic rendering of current department equipment with categories and availability status.
-* **Active Loans View:** Dynamic rendering of current active gear loans, detailing borrower contact info and return due dates.
-
-## Feature Backlog Overview
-
-**Core:**
-
-* **`GT-101` (Low)**: **Checkout Form Modal
-* **`GT-102` (Low):** Equipment Category Filtering
-* **`GT-103` (Medium):** DOM-based XSS Mitigation
-* **`GT-104` (Medium):** Return Gear / Check-In Flow
-
-**Stretch - choose 2:**
-
-* **`GT-105` (Medium-High):** Overdue Loan Awareness
-* **`GT-106` (Medium-High):** Live Inventory Search & Debouncing
-* **`GT-107` (High):** Department Usage Stats Dashboard
-* **`GT-108` (High):** Client-Side CSV Data Export
-
-Refer to `backlog.md` for full acceptance criteria. Core tickets are mandatory; complete 2 of the 4 Stretch tickets.
+For the earlier in-browser tests open [filter](docs/tests/GT-102-Filter-Check.html), [navigation](docs/tests/GT-102-Navigation-Check.html), [returns](docs/tests/GearTrack-Return-Check-v2.html) and [return UI](docs/tests/GT-104-Browser-Check.html) over the same HTTP server. Use a separate disposable profile with no live loans open. The return tests simulate storage failures.

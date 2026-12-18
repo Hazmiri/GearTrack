@@ -1,39 +1,32 @@
-/* css/main.css - Global design tokens, reset, and responsive dashboard layout */
+/* css/main.css - Global design tokens, layout grid, masthead, and responsive breakpoints */
 
 :root {
-  /* Typography */
-  --font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
-    sans-serif;
-
-  /* Surfaces, text, and borders */
-  --bg-color: #f4f6f8;
+  /* Surfaces and typography tokens (WCAG 2.2 AA/AAA checked against card/page surfaces) */
+  --bg-color: #f3f6fa;
   --card-bg: #ffffff;
-  --text-main: #2d3748; /* Overrides #374151 / #1f2937 fallbacks in components.css */
-  --text-muted: #718096;
-  --border-color: #e2e8f0;
+  --text-main: #192f47;
+  --text-muted: #495f75;
+  --border-color: #d7e1eb;
 
-  /* Brand and semantic state colours */
-  --primary: #3182ce;
-  --primary-hover: #2b6cb0;
-  --success-bg: #c6f6d5;
-  --success-text: #22543d;
-  --warning-bg: #feebc8;
-  --warning-text: #744210;
-  /* Reused by #checkout-error and overdue cards (7.55:1, WCAG AA & AAA pass on WebAIM) */
-  --danger-bg: #fed7d7;
-  --danger-text: #742a2a;
+  /* Brand and semantic status colours */
+  --primary: #165ab3; /* 6.67:1 with #ffffff */
+  --primary-hover: #104486;
+  --success-bg: #e0f6ee;
+  --success-text: #096248;
+  --warning-bg: #fff2cf;
+  --warning-text: #774600;
+  --danger-bg: #fff3f2;
+  --danger-text: #902322; /* 7.90:1 on #fff3f2 */
 
-  /* Elevation and corner radius */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  --radius: 8px;
+  /* Shape and elevation */
+  --radius: 14px;
+  --shadow-sm: 0 2px 6px rgba(23, 47, 73, 0.05);
+  --shadow-md: 0 8px 20px rgba(23, 47, 73, 0.08);
 }
 
 /*
- * Universal reset removes default browser spacing across all elements.
- * Note: margin: 0 also overrides the browser's built-in margin: auto on <dialog>,
- * so .modal in css/components.css explicitly restores margin: auto to centre it.
+ * Universal reset keeps spacing predictable across browsers.
+ * Note: margin: 0 also clears native <dialog> centring, so .modal restores margin: auto.
  */
 * {
   box-sizing: border-box;
@@ -41,56 +34,317 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
-  font-family: var(--font-family);
-  background-color: var(--bg-color);
   color: var(--text-main);
-  line-height: 1.5;
-  padding: 24px;
+  background: var(--bg-color);
+  font:
+    1rem/1.5 "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  overflow-wrap: anywhere;
 }
 
-/* Top application banner */
+svg {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  flex: none;
+}
+
+/* Visually hidden skip link revealed immediately on keyboard focus */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 20;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #122d49;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Top navigation bar */
 .app-header {
-  max-width: 1200px;
-  margin: 0 auto 24px auto;
-  padding: 16px 24px;
-  background-color: var(--card-bg);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
+  background: linear-gradient(135deg, #0f2740 0%, #163759 100%);
+  color: #ffffff;
 }
 
-.app-header h1 {
-  font-size: 1.5rem;
-  color: var(--text-main);
-}
-
-/* Two-panel dashboard: stacked on narrow screens, side-by-side from 768px up */
+.masthead,
 .dashboard {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
+  width: min(1180px, 94%);
+  margin-inline: auto;
 }
 
-@media (min-width: 768px) {
+.masthead {
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mark {
+  width: 36px;
+  color: #72dfcb;
+}
+
+h1 {
+  font-size: 1.48rem;
+  letter-spacing: -0.04em;
+  line-height: 1.3;
+}
+
+h1 span {
+  color: #d7e7f4;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  border-left: 1px solid #7391ab;
+  margin-left: 12px;
+  padding-left: 16px;
+}
+
+time {
+  margin-left: auto;
+  text-align: right;
+  color: #e3edf7;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+}
+
+/* Dashboard grid: stats span full width above the two side-by-side panels */
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 24px 0 40px;
+  align-items: start;
+}
+
+.dashboard:focus {
+  outline: none;
+}
+
+.dashboard > *,
+.equipment-filter > *,
+.metric > * {
+  min-width: 0;
+}
+
+.dashboard > :not(.panel) {
+  grid-column: 1 / -1;
+}
+
+/* GT-107: Three-column summary metrics bar */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.panel,
+.metric {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-block: 18px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.metric-body {
+  flex: 1;
+}
+
+.metric-figures {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.metric svg {
+  width: 48px;
+  padding: 11px;
+  border-radius: 13px;
+  background: #e6efff;
+  color: var(--primary);
+}
+
+.metric:nth-child(2) svg {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+.metric:nth-child(3) svg {
+  color: var(--danger-text);
+  background: #ffebea;
+}
+
+.metric.metric-has-overdue {
+  border-color: #e2a2a0;
+  background: #fffafa;
+}
+
+.metric h2,
+#loaned-ratio {
+  font-size: 0.88rem;
+  font-weight: 550;
+  color: var(--text-muted);
+}
+
+.metric strong {
+  font-size: 1.95rem;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+#loaned-ratio {
+  white-space: nowrap;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 16px;
+}
+
+h2 {
+  font-size: 1.28rem;
+  line-height: 1.35;
+}
+
+h3 {
+  font-size: 1.04rem;
+  line-height: 1.4;
+}
+
+/* Tablet breakpoint: stack main panels into one column */
+@media (max-width: 900px) {
   .dashboard {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metric {
+    padding: 14px;
+    gap: 10px;
+  }
+  .metrics {
+    gap: 10px;
   }
 }
 
-/* Shared container styling for Available Equipment and Active Loans panels */
-.panel {
-  background-color: var(--card-bg);
-  border-radius: var(--radius);
-  padding: 20px;
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border-color);
+/* Compact tablet / large phone breakpoint */
+@media (max-width: 720px) {
+  .metric svg {
+    display: none;
+  }
+  .metric {
+    align-items: flex-start;
+    padding: 12px 10px;
+  }
+  .metric h2 {
+    font-size: 0.8rem;
+    margin-bottom: 4px;
+  }
+  .metric strong {
+    font-size: 1.5rem;
+  }
+  #loaned-ratio {
+    display: none;
+  }
+  .dashboard {
+    padding-top: 14px;
+    gap: 14px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  h1 span {
+    display: block;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    font-size: 0.78rem;
+  }
+  time {
+    font-size: 0.8rem;
+  }
 }
 
-.panel h2 {
-  font-size: 1.2rem;
-  margin-bottom: 16px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--bg-color);
+/* Narrow mobile breakpoint (375px) */
+@media (max-width: 480px) {
+  .masthead {
+    gap: 8px;
+  }
+  .metrics {
+    gap: 6px;
+  }
+  .metric {
+    padding: 10px 8px;
+  }
+  .metric h2 {
+    font-size: 0.75rem;
+    min-height: 3.1em;
+  }
+  .mark {
+    width: 29px;
+  }
+  .panel {
+    padding: 13px;
+  }
+}
+
+/* Ultra-narrow mobile breakpoint (320px) — zero horizontal overflow */
+@media (max-width: 360px) {
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+  .metric > div {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .metric-utilisation > div {
+    display: block;
+  }
+  .metric h2 {
+    min-height: 0;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .metric strong {
+    font-size: 1.25rem;
+  }
+  .metric {
+    padding: 10px 14px;
+  }
 }

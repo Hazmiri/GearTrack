@@ -1,0 +1,294 @@
+<!-- docs/tests/GT-Integrity-Check.html -->
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GearTrack · Data Integrity &amp; Date Helper Checks</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: clamp(14px, 4vw, 36px);
+        max-width: 980px;
+        background: #f5f7f7;
+        color: #193237;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      header,
+      .summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #cedadb;
+        padding-bottom: 14px;
+        color: #095e58;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 4vw, 2.05rem);
+        margin: 22px 0 8px;
+      }
+      p {
+        margin: 8px 0 18px;
+        max-width: 78ch;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        background: #07675c;
+        color: #ffffff;
+        padding: 9px 15px;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      table {
+        width: 100%;
+        background: #ffffff;
+        font-size: 0.92rem;
+        border-collapse: collapse;
+        margin-top: 12px;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #dce5e6;
+        text-align: left;
+        overflow-wrap: anywhere;
+      }
+      th {
+        background: #dfedeb;
+      }
+      td:last-child {
+        color: #075e45;
+        font-weight: 700;
+      }
+      .bad,
+      td.bad {
+        color: #92291b;
+        background: #ffeded;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>GearTrack &nbsp;/&nbsp; Independent Integrity Suite</strong>
+      </header>
+      <h1>Integrity Audit, Distinct Overdue Counting &amp; Date Helpers</h1>
+      <p>
+        Verifies the adapted pure functions in
+        <code>js/dataService.js</code> and <code>js/loanCsv.js</code> on
+        isolated fixtures without altering saved application storage.
+      </p>
+      <div class="summary">
+        <span id="status" role="status">Running…</span>
+        <button id="save" type="button" hidden>Save report (.md)</button>
+      </div>
+      <table hidden>
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            <th scope="col">Expected</th>
+            <th scope="col">Observed</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </main>
+
+    <script type="module">
+      const statusEl = document.getElementById("status");
+      const saveBtn = document.getElementById("save");
+      const table = document.querySelector("table");
+      const tbody = document.getElementById("tbody");
+      const results = [];
+
+      function record(name, expected, actual) {
+        const exp = String(expected);
+        const obs = String(actual);
+        results.push({ name, expected: exp, observed: obs, pass: exp === obs });
+      }
+
+      try {
+        const {
+          addLocalDays,
+          auditIntegrity,
+          dataService,
+          daysBetween,
+          isOverdue,
+        } = await import("../../js/dataService.js");
+        const { activeLoansCsv, quoteField } =
+          await import("../../js/loanCsv.js");
+
+        const baseEq = [
+          { id: "EQ-101", name: "Canon EOS R6", status: "available" },
+          { id: "EQ-102", name: "Sony FX3", status: "loaned" },
+        ];
+        const healthyLoans = [
+          {
+            id: "LN-501",
+            equipmentId: "EQ-102",
+            dueDate: "2026-08-15",
+            status: "active",
+          },
+        ];
+
+        // 1. Clean snapshot yields zero integrity warnings
+        record(
+          "Healthy records report 0 integrity issues",
+          0,
+          auditIntegrity(baseEq, healthyLoans).length,
+        );
+
+        // 2. Duplicate active loans for same equipment ID are flagged
+        const duplicateLoans = [
+          ...healthyLoans,
+          {
+            id: "LN-999",
+            equipmentId: "EQ-102",
+            dueDate: "2026-08-10",
+            status: "active",
+          },
+        ];
+        const dupIssues = auditIntegrity(baseEq, duplicateLoans);
+        record(
+          "Duplicate active loans on EQ-102 trigger reconciliation alert",
+          true,
+          dupIssues.some((msg) => msg.includes("2 concurrent active loans")),
+        );
+
+        // 3. Distinct overdue items vs overdue loans under duplicate-loan anomaly
+        const dupView = {
+          equipment: baseEq,
+          activeLoans: duplicateLoans.map((l) => ({
+            ...l,
+            overdue: isOverdue(l, "2026-12-18"),
+          })),
+        };
+        const dupStats = await dataService.getStats(dupView);
+        record(
+          "getStats() counts 1 distinct overdue item despite 2 overdue loan rows",
+          "items=1 / loans=2",
+          `items=${dupStats.overdueItems} / loans=${dupStats.overdueLoans}`,
+        );
+
+        // 4. Split-brain drift: active loan on an 'available' item
+        const driftIssues = auditIntegrity(
+          [{ id: "EQ-101", name: "Canon EOS R6", status: "available" }],
+          [
+            {
+              id: "LN-700",
+              equipmentId: "EQ-101",
+              dueDate: "2026-12-25",
+              status: "active",
+            },
+          ],
+        );
+        record(
+          "Active loan pointing to available item is detected",
+          true,
+          driftIssues.some((msg) => msg.includes("marked available despite")),
+        );
+
+        // 5. Loaned item with no active loan
+        const orphanStatusIssues = auditIntegrity(
+          [{ id: "EQ-102", name: "Sony FX3", status: "loaned" }],
+          [],
+        );
+        record(
+          "Loaned item with zero active loans is detected",
+          true,
+          orphanStatusIssues.some((msg) =>
+            msg.includes("no matching active loan"),
+          ),
+        );
+
+        // 6. Relative day math across past, same-day, and future dates
+        record(
+          "daysBetween() returns negative for past, 0 for today, positive for future",
+          "-3 / 0 / 7",
+          `${daysBetween("2026-12-15", "2026-12-18")} / ${daysBetween("2026-12-18", "2026-12-18")} / ${daysBetween("2026-12-25", "2026-12-18")}`,
+        );
+
+        // 7. Quick-date preset offset across year boundary
+        record(
+          "addLocalDays(+7) rolls cleanly across New Year boundary",
+          "2027-01-03",
+          addLocalDays(7, new Date(2026, 11, 27, 12, 0, 0)),
+        );
+
+        // 8. Defensive CSV export on null input + full-width formula guard
+        record(
+          "activeLoansCsv(null) returns valid header row without throwing",
+          "Loan ID,Equipment Name,Borrower Name,Borrower Email,Due Date\r\n",
+          activeLoansCsv(null),
+        );
+        record(
+          "quoteField() guards full-width equals sign and leading spaces",
+          '"\'＝SUM(1,2)"',
+          quoteField("＝SUM(1,2)"),
+        );
+
+        const passed = results.filter((r) => r.pass).length;
+        const stamp = new Date().toISOString();
+        statusEl.textContent = `${passed} of ${results.length} passed`;
+        if (passed !== results.length) statusEl.className = "bad";
+
+        table.hidden = false;
+        saveBtn.hidden = false;
+
+        for (const r of results) {
+          const tr = tbody.insertRow();
+          tr.insertCell().textContent = r.name;
+          tr.insertCell().textContent = r.expected;
+          tr.insertCell().textContent = r.observed;
+          const cell = tr.insertCell();
+          cell.textContent = r.pass ? "Pass" : "Fail";
+          if (!r.pass) cell.className = "bad";
+        }
+
+        saveBtn.addEventListener("click", () => {
+          const md = [
+            "# GearTrack · Independent Integrity & Date Helper Checks",
+            "",
+            `Completed (UTC): ${stamp}`,
+            "",
+            `Result: ${passed} passed, ${results.length - passed} failed.`,
+            "",
+            "| Check | Expected | Observed | Result |",
+            "| --- | --- | --- | --- |",
+            ...results.map(
+              (r) =>
+                `| ${r.name} | \`${r.expected.replaceAll("\r\n", "\\r\\n")}\` | \`${r.observed.replaceAll("\r\n", "\\r\\n")}\` | ${r.pass ? "Pass" : "Fail"} |`,
+            ),
+            "",
+          ].join("\n");
+
+          const url = URL.createObjectURL(
+            new Blob([md], { type: "text/markdown;charset=utf-8" }),
+          );
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "GT-integrity-checks.md";
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      } catch (error) {
+        statusEl.className = "bad";
+        statusEl.textContent = `Check failed to start: ${error.message}`;
+      }
+    </script>
+  </body>
+</html>
